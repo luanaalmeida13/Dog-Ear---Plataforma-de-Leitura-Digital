@@ -1,0 +1,1898 @@
+{
+  "info": {
+    "name": "CATALOGO_BE - US010 Submeter publicação",
+    "description": "US010 - Como editora, pretendo submeter uma publicação (título, autores, tipo ativo, géneros ativos, idioma, data de edição, sinopse, capa, ficheiro e extensão). O ISBN, quando indicado, é único; nas publicações periódicas é única a combinação ISSN + número. O formato do ficheiro tem de ser compatível com o tipo. A publicação fica SUBMETIDA.\n\nO ISBN só se aplica a Ebooks/Banda desenhada/Audiolivros e o ISSN só a Revistas. A coleção usa os tipos \"Ebook\" e \"Revista\" (cria-os se ainda não existirem).\n\nRequer o CATALOGO_BE (http://localhost:5059) a correr. As coleções criam os seus próprios dados (nomes únicos com a variável ts) e podem ser executadas várias vezes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar editora \"publisherId\" -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));",
+              "const d = [5, ...Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))];",
+              "let s = 0; for (let i = 0; i < 8; i++) s += d[i] * (9 - i);",
+              "let c = 11 - (s % 11); if (c >= 10) c = 0;",
+              "pm.collectionVariables.set('nipc', d.join('') + c);   // NIPC válido e diferente em cada execução",
+              "let bad = (c + 1) % 10; pm.collectionVariables.set('badNipc', d.join('') + bad);   // mesmo NIPC com o dígito de controlo errado"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('publisherId', pm.response.json().publisherId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publishers",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Editora Teste US010 publisherId {{ts}}\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"editora.us010.publisherId.{{ts}}@teste.pt\",\n  \"address\": \"Rua do Teste, 1, Porto\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar autor \"authorId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('authorId', pm.response.json().authorId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Authors",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Authors"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Autor Teste US010 authorId {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar género \"genreId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('genreId', pm.response.json().genreId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Genres",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Genres"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"Género Teste US010 genreId {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar género \"genreInactive\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('genreInactive', pm.response.json().genreId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Genres",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Genres"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"Género Teste US010 genreInactive {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Inativar o género \"genreInactive\" -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Genres/{{genreInactive}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Genres",
+            "{{genreInactive}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar tipo de publicação \"typeInactive\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeInactive', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US010 typeInactive {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"EPUB\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Inativar o tipo \"typeInactive\" -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/{{typeInactive}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "{{typeInactive}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Criar o tipo \"Ebook\" (ou usar o existente) -> 201/409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created ou 409 (já existe)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"Ebook\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"EPUB\",\n    \"PDF\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Obter o tipo \"Ebook\" e garantir que está ativo -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('ebookId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/Ebook",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "Ebook"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Ativar o tipo \"Ebook\" e aceitar EPUB/PDF -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/{{ebookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "{{ebookId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"acceptedFormats\": [\n    \"EPUB\",\n    \"PDF\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Reativar o tipo \"Ebook\" -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/{{ebookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "{{ebookId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Criar o tipo \"Revista\" (ou usar o existente) -> 201/409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created ou 409 (já existe)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"Revista\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"PDF\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Obter o tipo \"Revista\" e garantir que está ativo -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('revistaId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/Revista",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "Revista"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Ativar o tipo \"Revista\" e aceitar PDF -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/{{revistaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "{{revistaId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"acceptedFormats\": [\n    \"PDF\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "0. [preparação] Reativar o tipo \"Revista\" -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/{{revistaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "{{revistaId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Submeter ebook com ISBN válido -> 201 (SUBMETIDA)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = [9, 7, 8, ...Array.from({ length: 9 }, () => Math.floor(Math.random() * 10))];",
+              "let s = 0; for (let i = 0; i < 12; i++) s += d[i] * (i % 2 === 0 ? 1 : 3);",
+              "pm.collectionVariables.set('isbn', d.join('') + ((10 - (s % 10)) % 10));   // ISBN-13 válido e diferente em cada execução"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Estado SUBMETIDA', () => pm.expect(b.status).to.eql('Submitted'));",
+              "pm.test('Dados da publicação', () => { pm.expect(b.title).to.eql('Publicação US010 ' + pm.collectionVariables.get('ts')); pm.expect(b.publicationType).to.eql('Ebook'); pm.expect(b.fileFormat).to.eql('EPUB'); pm.expect(b.extension).to.eql(120); pm.expect(b.isbn).to.eql(pm.collectionVariables.get('isbn')); });",
+              "pm.test('Autores e géneros', () => { pm.expect(b.authors.length).to.eql(1); pm.expect(b.genres.length).to.eql(1); });",
+              "pm.test('Header Location', () => pm.expect(pm.response.headers.get('Location')).to.include('/api/Publications/' + b.publicationId));",
+              "pm.collectionVariables.set('pubA', b.publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120,\n  \"isbn\": \"{{isbn}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. ISBN repetido -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Outra {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120,\n  \"isbn\": \"{{isbn}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. ISBN com dígito de controlo inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120,\n  \"isbn\": \"9780140328722\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Submeter sem ISBN nem ISSN -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('Sem ISBN', () => pm.expect(pm.response.json().isbn).to.eql(null));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Sem identificador {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Revista com ISSN e número -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = Array.from({ length: 7 }, () => Math.floor(Math.random() * 10));",
+              "let s = 0; for (let i = 0; i < 7; i++) s += d[i] * (8 - i);",
+              "const c = (11 - (s % 11)) % 11;",
+              "pm.collectionVariables.set('issn', d.join('') + (c === 10 ? 'X' : String(c)));   // ISSN válido e diferente em cada execução"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('ISSN e número', () => { pm.expect(b.issn).to.eql(pm.collectionVariables.get('issn')); pm.expect(b.issueNumber).to.eql(1); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Revista {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{revistaId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"revista.pdf\",\n  \"extension\": 120,\n  \"issn\": \"{{issn}}\",\n  \"issueNumber\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Mesmo ISSN com outro número -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Revista n.º 2 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{revistaId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"revista2.pdf\",\n  \"extension\": 120,\n  \"issn\": \"{{issn}}\",\n  \"issueNumber\": 2\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Mesmo ISSN e mesmo número -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Revista repetida {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{revistaId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"revista3.pdf\",\n  \"extension\": 120,\n  \"issn\": \"{{issn}}\",\n  \"issueNumber\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "8. ISSN sem número de edição -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Revista {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{revistaId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"revista.pdf\",\n  \"extension\": 120,\n  \"issn\": \"{{issn}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Número de edição sem ISSN -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120,\n  \"issueNumber\": 3\n}"
+        }
+      }
+    },
+    {
+      "name": "10. ISSN inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{revistaId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"revista.pdf\",\n  \"extension\": 120,\n  \"issn\": \"12345678\",\n  \"issueNumber\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "11. ISBN e ISSN em simultâneo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120,\n  \"isbn\": \"9780140328721\",\n  \"issn\": \"{{issn}}\",\n  \"issueNumber\": 5\n}"
+        }
+      }
+    },
+    {
+      "name": "12. ISBN numa revista (tipo periódico) -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{revistaId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"revista.pdf\",\n  \"extension\": 120,\n  \"isbn\": \"{{isbn}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13. ISSN num ebook -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120,\n  \"issn\": \"{{issn}}\",\n  \"issueNumber\": 9\n}"
+        }
+      }
+    },
+    {
+      "name": "14. Tipo de publicação inativo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{typeInactive}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "15. Género inativo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreInactive}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "16. Sem autores -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "17. Sem géneros -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "18. Autor inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    999999\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "19. Género inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    999999\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "20. Editora inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": 999999,\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "21. Tipo de publicação inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": 999999,\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "22. Formato de ficheiro incompatível com o tipo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.mp3\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "23. Ficheiro sem extensão -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "24. Idioma inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"portugues\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "25. Capa que não é um URL -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"capa.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "26. Extensão zero -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 0\n}"
+        }
+      }
+    },
+    {
+      "name": "27. Título vazio -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"  \",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Sinopse de teste.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "28. Sinopse vazia -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Publicação US010 {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{ebookId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"  \",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"livro.epub\",\n  \"extension\": 120\n}"
+        }
+      }
+    },
+    {
+      "name": "29. Corpo sem campos obrigatórios -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "30. Consultar a publicação submetida -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('SUBMETIDA', () => pm.expect(pm.response.json().status).to.eql('Submitted'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubA}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubA}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "31. A publicação submetida ainda não está no catálogo -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Catalog/{{pubA}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Catalog",
+            "{{pubA}}"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "nipc",
+      "value": ""
+    },
+    {
+      "key": "genreInactive",
+      "value": ""
+    },
+    {
+      "key": "typeInactive",
+      "value": ""
+    },
+    {
+      "key": "ebookId",
+      "value": ""
+    },
+    {
+      "key": "revistaId",
+      "value": ""
+    },
+    {
+      "key": "publisherId",
+      "value": ""
+    },
+    {
+      "key": "authorId",
+      "value": ""
+    },
+    {
+      "key": "genreId",
+      "value": ""
+    },
+    {
+      "key": "isbn",
+      "value": ""
+    },
+    {
+      "key": "issn",
+      "value": ""
+    },
+    {
+      "key": "pubA",
+      "value": ""
+    },
+    {
+      "key": "badNipc",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,795 @@
+{
+  "info": {
+    "name": "LEITURA_BE - US022 Histórico e cancelamento de subscrições",
+    "description": "US022 - Como leitor, pretendo consultar o histórico das minhas subscrições e cancelar um pedido pendente ou a subscrição ativa. Uma subscrição cuja data de fim já passou é considerada EXPIRADA (estado calculado; não é possível simulá-lo sem alterar a data do sistema, por isso não é coberto aqui).\n\nRequer o CATALOGO_BE (http://localhost:5059) e a LEITURA_BE (http://localhost:8080) a correr. Os passos de preparação criam os dados necessários (com nomes únicos), por isso a coleção pode ser executada várias vezes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar tipo de publicação \"typeId\" -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US022 typeId {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"EPUB\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar plano \"planId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('planId', pm.response.json().subscriptionPlanId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US022-planId-{{ts}}\",\n  \"designation\": \"Plano Teste US022\",\n  \"price\": 4.99,\n  \"duration\": \"Monthly\",\n  \"maxPublications\": 5,\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Registar leitor \"readerId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('readerId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US022 readerId\",\n  \"email\": \"us022.readerid.{{ts}}@teste.pt\",\n  \"birthDate\": \"1995-04-23\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Registar leitor \"readerId2\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('readerId2', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US022 readerId2\",\n  \"email\": \"us022.readerid2.{{ts}}@teste.pt\",\n  \"birthDate\": \"1995-04-23\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Histórico de um leitor sem subscrições -> 200 (lista vazia)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Lista vazia', () => pm.expect(pm.response.json()).to.eql([]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "[preparação US020] Leitor \"readerId\" pede o plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('subPending', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Histórico com o pedido pendente -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('1 subscrição PENDENTE', () => { pm.expect(b.length).to.eql(1); pm.expect(b[0].status).to.eql('PENDENTE'); });",
+              "const schema = {\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\",\"readerId\",\"planId\",\"status\",\"requestDate\"]}};\npm.test('Schema válido', () => pm.expect(tv4.validate(pm.response.json(), schema)).to.be.true);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Cancelar o pedido pendente -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('CANCELADA', () => pm.expect(b.status).to.eql('CANCELADA'));",
+              "pm.test('Regista a data de cancelamento', () => pm.expect(b.cancellationDate).to.be.a('string'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/{{subPending}}/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "{{subPending}}",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Cancelar uma subscrição já cancelada -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/{{subPending}}/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "{{subPending}}",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Ativar uma subscrição cancelada -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/{{subPending}}/activate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "{{subPending}}",
+            "activate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "[preparação US020] Leitor \"readerId\" pede o plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('subActive', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação US021] Ativar a subscrição de \"readerId\" -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/{{subActive}}/activate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "{{subActive}}",
+            "activate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Histórico com duas subscrições (mais recente primeiro) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('2 subscrições', () => pm.expect(b.length).to.eql(2));",
+              "pm.test('Mais recente primeiro: ATIVA, depois CANCELADA', () => pm.expect(b.map(s => s.status)).to.eql(['ATIVA', 'CANCELADA']));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Cancelar a subscrição de outro leitor -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions/{{subActive}}/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions",
+            "{{subActive}}",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Cancelar a subscrição ativa -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('CANCELADA', () => pm.expect(pm.response.json().status).to.eql('CANCELADA'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/{{subActive}}/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "{{subActive}}",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. O leitor deixa de ter subscrição ativa -> 204",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/active",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "active"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. Cancelar subscrição inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/000000000000000000000000/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "000000000000000000000000",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "11. Cancelar com id inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/abc/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "abc",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Histórico de leitor inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/000000000000000000000000/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "000000000000000000000000",
+            "subscriptions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "13. Histórico com readerId inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/abc/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "abc",
+            "subscriptions"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "typeId",
+      "value": ""
+    },
+    {
+      "key": "readerId",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "subPending",
+      "value": ""
+    },
+    {
+      "key": "subActive",
+      "value": ""
+    },
+    {
+      "key": "readerId2",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

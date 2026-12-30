@@ -1,0 +1,25 @@
+<app-public-menu></app-public-menu>
+
+<h2>Área do curador</h2>
+
+<p>Escolha o curador com que quer entrar.</p>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (allCurators(); as curators) {
+<table>
+    @for (c of curators; track c.curatorId) {
+    <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.email }}</td>
+        <td><button class="btn" (click)="enter(c.curatorId)">Entrar</button></td>
+    </tr>
+    } @empty {
+    <tr>
+        <td>Não há curadores registados.</td>
+    </tr>
+    }
+</table>
+}

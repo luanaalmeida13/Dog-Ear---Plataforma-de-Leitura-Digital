@@ -1,0 +1,29 @@
+<app-curator-menu [curatorId]="curatorId()"></app-curator-menu>
+
+<h2>Comentários pendentes</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (allComments(); as comments) {
+@for (c of comments; track c.id) {
+<div class="comment">
+    <p class="header">
+        {{ readerName(c) }} · publicação nº {{ c.publicationId }} ·
+        classificação {{ c.rating }}/5 · {{ c.reviewDate | date: 'dd/MM/yyyy HH:mm' }}
+        @if (c.comment.hasSpoilers) {
+        <span class="spoiler">contém spoilers</span>
+        }
+    </p>
+    <p class="text">{{ c.comment.text }}</p>
+
+    <button class="btn" (click)="approveComment(c)">Aprovar</button>
+    <label [for]="'reason-' + c.id">Motivo da rejeição:</label>
+    <input [id]="'reason-' + c.id" #reason maxlength="500">
+    <button class="btn" (click)="rejectComment(c, reason.value)">Rejeitar</button>
+</div>
+} @empty {
+<p>Não há comentários pendentes de moderação.</p>
+}
+}

@@ -1,0 +1,82 @@
+<app-admin-menu></app-admin-menu>
+
+<h2>Registar tipo de publicação</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (theNewType(); as t) {
+<table>
+    <tr>
+        <td class="label">Tipo registado:</td>
+        <td class="value">{{ t.designation }} (nº {{ t.publicationTypeId }})</td>
+    </tr>
+    <tr>
+        <td class="label">Unidade de extensão:</td>
+        <td class="value">{{ t.extensionUnit === 'Page' ? 'Página' : 'Minuto' }}</td>
+    </tr>
+    <tr>
+        <td class="label">Permite destaques:</td>
+        <td class="value">{{ t.allowsHighlights ? 'Sim' : 'Não' }}</td>
+    </tr>
+    <tr>
+        <td class="label">Formatos aceites:</td>
+        <td class="value">{{ t.acceptedFormats.join(', ') }}</td>
+    </tr>
+</table>
+<button class="btn" (click)="newRegistration()">Registar outro tipo</button>
+} @else {
+<table>
+    <tr>
+        <td class="label"><label for="designation">Designação:</label></td>
+        <td><input id="designation" #designation placeholder="ex.: Ebook"></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="extensionUnit">Unidade de extensão:</label></td>
+        <td>
+            <select id="extensionUnit" #extensionUnit (change)="extensionUnitSelected.set(extensionUnit.value)">
+                <option value="Page">Página</option>
+                <option value="Minute">Minuto</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <td class="label"><label for="allowsHighlights">Permite destaques:</label></td>
+        <td>
+            <input id="allowsHighlights" type="checkbox" #allowsHighlights [disabled]="extensionUnitSelected() === 'Minute'">
+            @if (extensionUnitSelected() === 'Minute') {
+            <span class="hint">Os tipos medidos em minutos não admitem destaques.</span>
+            }
+        </td>
+    </tr>
+    <tr>
+        <td class="label"><label for="acceptedFormats">Formatos aceites:</label></td>
+        <td>
+            <input id="acceptedFormats" #acceptedFormats placeholder="ex.: EPUB, PDF">
+            <span class="hint">separados por vírgulas</span>
+        </td>
+    </tr>
+</table>
+<button class="btn" (click)="register(designation.value, extensionUnit.value, allowsHighlights.checked, acceptedFormats.value)">Registar</button>
+}
+
+<h3>Tipos de publicação existentes</h3>
+<table>
+    <tr>
+        <th>Nº</th>
+        <th>Designação</th>
+        <th>Estado</th>
+    </tr>
+    @for (t of allTypes(); track t.publicationTypeId) {
+    <tr>
+        <td>{{ t.publicationTypeId }}</td>
+        <td>{{ t.designation }}</td>
+        <td>{{ t.isActive ? 'Ativo' : 'Inativo' }}</td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="3">Ainda não há tipos de publicação.</td>
+    </tr>
+    }
+</table>

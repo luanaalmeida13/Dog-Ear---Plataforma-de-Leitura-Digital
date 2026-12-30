@@ -1,0 +1,61 @@
+.review {
+    border: 2px solid navy;
+    padding: 10px 20px;
+    margin: 15px 0;
+    max-width: 600px;
+}
+
+h3 {
+    color: navy;
+    margin-top: 5px;
+}
+
+.field {
+    margin-bottom: 10px;
+}
+
+label {
+    margin-right: 5px;
+    vertical-align: top;
+}
+
+textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.state {
+    font-weight: bold;
+    color: chocolate;
+}
+
+.state.approved {
+    color: green;
+}
+
+.state.rejected {
+    color: darkred;
+}
+
+.btn {
+    background-color: white;
+    color: black;
+    border: 2px solid navy;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.btn:hover {
+    background-color: green;
+    color: white;
+}
+
+.message {
+    color: chocolate;
+    font-weight: bold;
+}
+
+.reason {
+    font-style: italic;
+    color: gray;
+}

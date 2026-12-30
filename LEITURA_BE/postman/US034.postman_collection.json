@@ -1,0 +1,2271 @@
+{
+  "info": {
+    "name": "LEITURA_BE - US034 Classificação média e comentários aprovados",
+    "description": "US034 - Como utilizador não autenticado, pretendo consultar a classificação média e os comentários aprovados de uma publicação.\n\nRequer o CATALOGO_BE (http://localhost:5059) e a LEITURA_BE (http://localhost:8080) a correr. Os passos 0x preparam os dados (publicação concluída por 4 leitores com classificações 5, 4, 2 e 3; os 3 primeiros com comentário; e uma 2ª publicação sem avaliações).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0a. [prep CATALOGO_BE] Criar tipo -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US034 Ebook {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\"EPUB\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "0b. [prep CATALOGO_BE] Criar plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('planId', pm.response.json().subscriptionPlanId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US034-{{ts}}\",\n  \"designation\": \"Plano Teste US034\",\n  \"price\": 4.99,\n  \"duration\": \"Monthly\",\n  \"maxPublications\": 5,\n  \"publicationTypeIds\": [{{typeId}}]\n}"
+        }
+      }
+    },
+    {
+      "name": "0c. [prep CATALOGO_BE] Criar editora -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = [5, ...Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))];",
+              "let s = 0; for (let i = 0; i < 8; i++) s += d[i] * (9 - i);",
+              "let c = 11 - (s % 11); if (c >= 10) c = 0;",
+              "pm.collectionVariables.set('nipc', d.join('') + c);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('publisherId', pm.response.json().publisherId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publishers",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Editora Teste US034 {{ts}}\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"editora.us034.{{ts}}@teste.pt\",\n  \"address\": \"Rua do Teste, 1, Porto\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0d. [prep CATALOGO_BE] Criar autor -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('authorId', pm.response.json().authorId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Authors",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Authors"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Autor Teste US034 {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0e. [prep CATALOGO_BE] Criar género -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('genreId', pm.response.json().genreId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Genres",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Genres"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"Género Teste US034 {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0f. [prep CATALOGO_BE] Submeter publicação avaliada (2 páginas) -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pubA', pm.response.json().publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Livro Avaliado {{ts}}\",\n  \"authorIds\": [{{authorId}}],\n  \"publicationTypeId\": {{typeId}},\n  \"genreIds\": [{{genreId}}],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Publicação de teste da US034.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"puba-us034.epub\",\n  \"extension\": 2\n}"
+        }
+      }
+    },
+    {
+      "name": "0x. [preparação CATALOGO_BE] Criar curador -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('curatorId', pm.response.json().curatorId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Curators",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Curador Teste\",\n  \"email\": \"curador.teste.{{ts}}@teste.pt\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0g. [prep CATALOGO_BE] Curador aprova a publicação avaliada -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications/{{pubA}}/approve",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0h. [prep CATALOGO_BE] Submeter publicação sem avaliações -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pubB', pm.response.json().publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Livro Sem Avaliacoes {{ts}}\",\n  \"authorIds\": [{{authorId}}],\n  \"publicationTypeId\": {{typeId}},\n  \"genreIds\": [{{genreId}}],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Publicação de teste da US034.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"pubb-us034.epub\",\n  \"extension\": 2\n}"
+        }
+      }
+    },
+    {
+      "name": "0i. [prep CATALOGO_BE] Curador aprova a publicação sem avaliações -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications/{{pubB}}/approve",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubB}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0j1. [prep] Registar leitor 1 -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('reader1', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US034 1\",\n  \"email\": \"us034.l1.{{ts}}@teste.pt\",\n  \"birthDate\": \"1995-04-23\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0k1. [prep US020] Leitor 1 pede o plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('sub1', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader1}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader1}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0l1. [prep US021] Ativar subscrição do leitor 1 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader1}}/subscriptions/{{sub1}}/activate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader1}}",
+            "subscriptions",
+            "{{sub1}}",
+            "activate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0m1. [prep US023] Leitor 1 adiciona a publicação -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader1}}/library",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader1}}",
+            "library"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publicationId\": {{pubA}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0n1. [prep US027] Leitor 1 lê página 1 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader1}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader1}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0o1. [prep US027] Leitor 1 lê página 2 (CONCLUÍDA) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader1}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader1}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0p1. [prep US031] Leitor 1 avalia (5★) -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('review1', j.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader1}}/publications/{{pubA}}/reviews",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader1}}",
+            "publications",
+            "{{pubA}}",
+            "reviews"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Comentário do leitor 1.\",\n  \"hasSpoilers\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "0j2. [prep] Registar leitor 2 -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('reader2', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US034 2\",\n  \"email\": \"us034.l2.{{ts}}@teste.pt\",\n  \"birthDate\": \"1995-04-23\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0k2. [prep US020] Leitor 2 pede o plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('sub2', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader2}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0l2. [prep US021] Ativar subscrição do leitor 2 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader2}}/subscriptions/{{sub2}}/activate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader2}}",
+            "subscriptions",
+            "{{sub2}}",
+            "activate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0m2. [prep US023] Leitor 2 adiciona a publicação -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader2}}/library",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader2}}",
+            "library"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publicationId\": {{pubA}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0n2. [prep US027] Leitor 2 lê página 1 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader2}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader2}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0o2. [prep US027] Leitor 2 lê página 2 (CONCLUÍDA) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader2}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader2}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0p2. [prep US031] Leitor 2 avalia (4★) -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('review2', j.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader2}}/publications/{{pubA}}/reviews",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader2}}",
+            "publications",
+            "{{pubA}}",
+            "reviews"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Comentário do leitor 2.\",\n  \"hasSpoilers\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "0j3. [prep] Registar leitor 3 -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('reader3', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US034 3\",\n  \"email\": \"us034.l3.{{ts}}@teste.pt\",\n  \"birthDate\": \"1995-04-23\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0k3. [prep US020] Leitor 3 pede o plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('sub3', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader3}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader3}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0l3. [prep US021] Ativar subscrição do leitor 3 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader3}}/subscriptions/{{sub3}}/activate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader3}}",
+            "subscriptions",
+            "{{sub3}}",
+            "activate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0m3. [prep US023] Leitor 3 adiciona a publicação -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader3}}/library",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader3}}",
+            "library"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publicationId\": {{pubA}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0n3. [prep US027] Leitor 3 lê página 1 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader3}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader3}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0o3. [prep US027] Leitor 3 lê página 2 (CONCLUÍDA) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader3}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader3}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0p3. [prep US031] Leitor 3 avalia (2★) -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('review3', j.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader3}}/publications/{{pubA}}/reviews",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader3}}",
+            "publications",
+            "{{pubA}}",
+            "reviews"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 2,\n  \"comment\": \"Comentário do leitor 3.\",\n  \"hasSpoilers\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "0j4. [prep] Registar leitor 4 -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('reader4', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US034 4\",\n  \"email\": \"us034.l4.{{ts}}@teste.pt\",\n  \"birthDate\": \"1995-04-23\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0k4. [prep US020] Leitor 4 pede o plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('sub4', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader4}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader4}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0l4. [prep US021] Ativar subscrição do leitor 4 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader4}}/subscriptions/{{sub4}}/activate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader4}}",
+            "subscriptions",
+            "{{sub4}}",
+            "activate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0m4. [prep US023] Leitor 4 adiciona a publicação -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader4}}/library",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader4}}",
+            "library"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publicationId\": {{pubA}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0n4. [prep US027] Leitor 4 lê página 1 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader4}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader4}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0o4. [prep US027] Leitor 4 lê página 2 (CONCLUÍDA) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader4}}/library/{{pubA}}/pages/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader4}}",
+            "library",
+            "{{pubA}}",
+            "pages",
+            "next"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0p4. [prep US031] Leitor 4 avalia (3★, sem comentário) -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('review4', j.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader4}}/publications/{{pubA}}/reviews",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader4}}",
+            "publications",
+            "{{pubA}}",
+            "reviews"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 3\n}"
+        }
+      }
+    },
+    {
+      "name": "1. US034 Resumo antes de qualquer aprovação: média 3.5, 4 avaliações, 0 comentários -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('publicationId correto', () => pm.expect(j.publicationId).to.eql(Number(pm.collectionVariables.get('pubA'))));",
+              "pm.test('média = 3.5', () => pm.expect(j.averageRating).to.eql(3.5));",
+              "pm.test('total = 4', () => pm.expect(j.totalReviews).to.eql(4));",
+              "pm.test('nenhum comentário aprovado (PENDENTES não são públicos)', () => pm.expect(j.comments).to.be.an('array').that.is.empty);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. [prep US033] Curador aprova comentário do leitor 1 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/curator/reviews/{{review1}}/moderation",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "curator",
+            "reviews",
+            "{{review1}}",
+            "moderation"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"APROVADO\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. US034 Comentário aprovado é público e sem dados pessoais -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('1 comentário', () => pm.expect(j.comments.length).to.eql(1));",
+              "const c = j.comments[0];",
+              "pm.test('é o do leitor 1', () => { pm.expect(c.id).to.eql(pm.collectionVariables.get('review1')); pm.expect(c.comment).to.eql('Comentário do leitor 1.'); pm.expect(c.rating).to.eql(5); pm.expect(c.hasSpoilers).to.eql(false); });",
+              "pm.test('tem data da avaliação', () => pm.expect(c.reviewDate).to.exist);",
+              "pm.test('sem dados do leitor nem estado de moderação', () => { ['reader','readerId','email','name','status','rejectionReason'].forEach(k => pm.expect(c).to.not.have.property(k)); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. [prep US033] Curador rejeita comentário do leitor 3 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/curator/reviews/{{review3}}/moderation",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "curator",
+            "reviews",
+            "{{review3}}",
+            "moderation"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"REJEITADO\",\n  \"rejectionReason\": \"Linguagem inadequada.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. US034 Pendentes e rejeitados não aparecem -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('continua só 1 comentário', () => pm.expect(j.comments.length).to.eql(1));",
+              "pm.test('média e total contam todas as avaliações', () => { pm.expect(j.averageRating).to.eql(3.5); pm.expect(j.totalReviews).to.eql(4); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. [prep US033] Curador aprova comentário do leitor 2 (com spoilers) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/curator/reviews/{{review2}}/moderation",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "curator",
+            "reviews",
+            "{{review2}}",
+            "moderation"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"APROVADO\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. US034 Dois comentários aprovados, mais recente primeiro -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('2 comentários', () => pm.expect(j.comments.length).to.eql(2));",
+              "pm.test('ordenados do mais recente para o mais antigo', () => { pm.expect(j.comments[0].id).to.eql(pm.collectionVariables.get('review2')); pm.expect(j.comments[1].id).to.eql(pm.collectionVariables.get('review1')); });",
+              "pm.test('hasSpoilers do leitor 2 = true', () => pm.expect(j.comments[0].hasSpoilers).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. [prep US032] Leitor 1 altera a classificação para 1 -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader1}}/publications/{{pubA}}/reviews",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader1}}",
+            "publications",
+            "{{pubA}}",
+            "reviews"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "9. US034 Média recalculada (2.5); comentário aprovado mantém-se -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('média = 2.5', () => pm.expect(j.averageRating).to.eql(2.5));",
+              "pm.test('total = 4', () => pm.expect(j.totalReviews).to.eql(4));",
+              "pm.test('2 comentários', () => pm.expect(j.comments.length).to.eql(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. [prep US032] Leitor 2 altera o texto do comentário (volta a PENDENTE) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader2}}/publications/{{pubA}}/reviews",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader2}}",
+            "publications",
+            "{{pubA}}",
+            "reviews"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"comment\": \"Comentário do leitor 2 alterado.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11. US034 Comentário alterado deixa de ser público -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('só 1 comentário (leitor 1)', () => { pm.expect(j.comments.length).to.eql(1); pm.expect(j.comments[0].id).to.eql(pm.collectionVariables.get('review1')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. [prep US032] Leitor 3 elimina a avaliação (2★) -> 204",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{reader3}}/publications/{{pubA}}/reviews",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{reader3}}",
+            "publications",
+            "{{pubA}}",
+            "reviews"
+          ]
+        }
+      }
+    },
+    {
+      "name": "13. US034 Média e total recalculados após eliminação (2.67; 3) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('média = 2.67', () => pm.expect(j.averageRating).to.eql(2.67));",
+              "pm.test('total = 3', () => pm.expect(j.totalReviews).to.eql(3));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "14. US034 Publicação sem avaliações: média 0, total 0, sem comentários -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('média 0 e total 0', () => { pm.expect(j.averageRating).to.eql(0); pm.expect(j.totalReviews).to.eql(0); });",
+              "pm.test('sem comentários', () => pm.expect(j.comments).to.eql([]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubB}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubB}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "15. US034 Publicação inexistente no leitura (id 999999) -> 200 vazio",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('resumo vazio', () => { pm.expect(j.averageRating).to.eql(0); pm.expect(j.totalReviews).to.eql(0); pm.expect(j.comments).to.eql([]); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/999999/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "999999",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "16. US034 publicationId não numérico -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/abc/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "abc",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "17. US034 publicationId 0 -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/0/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "0",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "18. US034 publicationId decimal (1.5) -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/1.5/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "1.5",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "19. US034 Consulta sem autenticação (sem cabeçalhos) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('não exige autenticação', () => pm.expect(pm.request.headers.has('Authorization')).to.be.false);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/publications/{{pubA}}/reviews/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "publications",
+            "{{pubA}}",
+            "reviews",
+            "summary"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "nipc",
+      "value": ""
+    },
+    {
+      "key": "typeId",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "publisherId",
+      "value": ""
+    },
+    {
+      "key": "authorId",
+      "value": ""
+    },
+    {
+      "key": "genreId",
+      "value": ""
+    },
+    {
+      "key": "pubA",
+      "value": ""
+    },
+    {
+      "key": "pubB",
+      "value": ""
+    },
+    {
+      "key": "reader1",
+      "value": ""
+    },
+    {
+      "key": "reader2",
+      "value": ""
+    },
+    {
+      "key": "reader3",
+      "value": ""
+    },
+    {
+      "key": "reader4",
+      "value": ""
+    },
+    {
+      "key": "sub1",
+      "value": ""
+    },
+    {
+      "key": "sub2",
+      "value": ""
+    },
+    {
+      "key": "sub3",
+      "value": ""
+    },
+    {
+      "key": "sub4",
+      "value": ""
+    },
+    {
+      "key": "review1",
+      "value": ""
+    },
+    {
+      "key": "review2",
+      "value": ""
+    },
+    {
+      "key": "review3",
+      "value": ""
+    },
+    {
+      "key": "review4",
+      "value": ""
+    },
+    {
+      "key": "curatorId",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

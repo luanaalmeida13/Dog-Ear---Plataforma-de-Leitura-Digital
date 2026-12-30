@@ -1,0 +1,33 @@
+<app-reader-menu [readerId]="readerId()"></app-reader-menu>
+
+<h2>Os meus dados</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (theReader(); as r) {
+<table>
+    <tr>
+        <td class="label"><label for="name">Nome:</label></td>
+        <td><input id="name" #name [value]="r.name"></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="email">Email:</label></td>
+        <td><input id="email" type="email" #email [value]="r.email"></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="birthDate">Data de nascimento:</label></td>
+        <td><input id="birthDate" type="date" #birthDate [value]="r.birthDate"></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="password">Nova palavra-passe:</label></td>
+        <td><input id="password" type="password" #password placeholder="deixe vazio para manter"></td>
+    </tr>
+    <tr>
+        <td class="label">Registado em:</td>
+        <td class="value">{{ r.registrationDate | date: 'dd/MM/yyyy' }}</td>
+    </tr>
+</table>
+<button class="btn" (click)="save(name.value, email.value, birthDate.value, password.value)">Guardar alterações</button>
+}

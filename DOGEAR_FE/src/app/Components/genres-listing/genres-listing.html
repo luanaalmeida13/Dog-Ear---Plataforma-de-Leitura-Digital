@@ -1,0 +1,41 @@
+<app-admin-menu></app-admin-menu>
+
+<h2>Géneros</h2>
+
+<label for="newGenre">Novo género:</label>
+<input id="newGenre" #newDesignation maxlength="100">
+<button class="btn" (click)="createGenre(newDesignation.value); newDesignation.value = ''">Registar</button>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (allGenres(); as genres) {
+<table>
+    <tr>
+        <th>Designação</th>
+        <th>Estado</th>
+        <th>Renomear</th>
+        <th></th>
+    </tr>
+    @for (g of genres; track g.genreId) {
+    <tr>
+        <td>{{ g.designation }}</td>
+        <td class="status">{{ g.isActive ? 'Ativo' : 'Inativo' }}</td>
+        <td>
+            <label class="hidden" [for]="'rename-' + g.genreId">Nova designação de {{ g.designation }}</label>
+            <input [id]="'rename-' + g.genreId" #rename [value]="g.designation" maxlength="100">
+            <button class="btn" (click)="renameGenre(g, rename.value)">Renomear</button>
+        </td>
+        <td>
+            <button class="btn" (click)="toggleStatus(g)">{{ g.isActive ? 'Inativar' : 'Ativar' }}</button>
+            <button class="btn" (click)="deleteGenre(g)">Eliminar</button>
+        </td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="4">Não há géneros.</td>
+    </tr>
+    }
+</table>
+}

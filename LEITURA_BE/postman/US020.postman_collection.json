@@ -1,0 +1,959 @@
+{
+  "info": {
+    "name": "LEITURA_BE - US020 Pedir subscrição de um plano",
+    "description": "US020 - Como leitor, pretendo pedir a subscrição de um plano, que fica no estado PENDENTE. O plano tem de estar ativo e o leitor não pode ter outro pedido pendente. Se o leitor tiver uma subscrição ativa, a nova começa no dia seguinte ao fim da atual.\n\nPrecisa do CATALOGO_BE (catalogoUrl) e da LEITURA_BE (baseUrl) a correr. Os pedidos 0a-0g criam no CATALOGO_BE um tipo e três planos de teste (código TESTE-US020-...) e registam dois leitores. Correr por ordem.\n\nO caso 'subscrição ativa -> começa no dia seguinte ao fim da atual' precisa de uma subscrição ATIVA, que só a US021 (ativação) cria; enquanto a US021 não existir, este caso é testado diretamente na base de dados.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "typeId",
+      "value": ""
+    },
+    {
+      "key": "planA",
+      "value": ""
+    },
+    {
+      "key": "planB",
+      "value": ""
+    },
+    {
+      "key": "planC",
+      "value": ""
+    },
+    {
+      "key": "readerId",
+      "value": ""
+    },
+    {
+      "key": "readerId2",
+      "value": ""
+    },
+    {
+      "key": "subscriptionId",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0a. [preparação CATALOGO_BE] Criar tipo de publicação de teste -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US020 Ebook {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\"EPUB\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "0b. [preparação CATALOGO_BE] Criar plano ativo A -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('planA', pm.response.json().subscriptionPlanId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US020-A-{{ts}}\",\n  \"designation\": \"Plano Teste US020 A\",\n  \"price\": 4.99,\n  \"duration\": \"Monthly\",\n  \"maxPublications\": 5,\n  \"publicationTypeIds\": [{{typeId}}]\n}"
+        }
+      }
+    },
+    {
+      "name": "0c. [preparação CATALOGO_BE] Criar plano ativo B -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('planB', pm.response.json().subscriptionPlanId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US020-B-{{ts}}\",\n  \"designation\": \"Plano Teste US020 B\",\n  \"price\": 49.99,\n  \"duration\": \"Annual\",\n  \"publicationTypeIds\": [{{typeId}}]\n}"
+        }
+      }
+    },
+    {
+      "name": "0d. [preparação CATALOGO_BE] Criar plano C (a inativar) -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('planC', pm.response.json().subscriptionPlanId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US020-C-{{ts}}\",\n  \"designation\": \"Plano Teste US020 C\",\n  \"price\": 1.99,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [{{typeId}}]\n}"
+        }
+      }
+    },
+    {
+      "name": "0e. [preparação CATALOGO_BE] Inativar o plano C -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Plano C inativo', () => pm.expect(pm.response.json().isActive).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/SubscriptionPlans/{{planC}}",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans",
+            "{{planC}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "0f. [preparação] Registar leitor 1 -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('readerId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US020 1\",\n  \"email\": \"us020.l1.{{ts}}@teste.pt\",\n  \"birthDate\": \"1995-04-23\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0g. [preparação] Registar leitor 2 -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('readerId2', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Leitor Teste US020 2\",\n  \"email\": \"us020.l2.{{ts}}@teste.pt\",\n  \"birthDate\": \"1990-01-01\",\n  \"password\": \"Teste12345\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Pedir subscrição do plano A -> 201 (PENDENTE)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "const hoje = new Date(); hoje.setUTCHours(0, 0, 0, 0);",
+              "pm.test('Fica no estado PENDENTE', () => pm.expect(b.status).to.eql('PENDENTE'));",
+              "pm.test('Plano e leitor corretos', () => { pm.expect(b.planId).to.eql(Number(pm.collectionVariables.get('planA'))); pm.expect(b.planDesignation).to.eql('Plano Teste US020 A'); pm.expect(b.readerId).to.eql(pm.collectionVariables.get('readerId')); });",
+              "pm.test('Sem subscrição ativa, começa hoje', () => pm.expect(b.startDate).to.eql(hoje.toISOString()));",
+              "pm.test('A data de fim só é calculada na ativação (US021)', () => pm.expect(b.endDate).to.eql(null));",
+              "pm.test('Header Location aponta para a subscrição', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/api/readers/${b.readerId}/subscriptions/${b.id}`));",
+              "pm.collectionVariables.set('subscriptionId', b.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planA}}\n}"
+        }
+      }
+    },
+    {
+      "name": "2. O pedido aparece no histórico (US022) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const lista = pm.response.json();",
+              "pm.test('Histórico tem o pedido pendente', () => { pm.expect(lista).to.have.lengthOf(1); pm.expect(lista[0].id).to.eql(pm.collectionVariables.get('subscriptionId')); pm.expect(lista[0].status).to.eql('PENDENTE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Segundo pedido com outro pendente -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));",
+              "pm.test(\"Mensagem: O leitor já tem um pedido de subscrição pendente.\", () => pm.expect(pm.response.json().error).to.eql(\"O leitor já tem um pedido de subscrição pendente.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planB}}\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Plano inativo -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));",
+              "pm.test(\"Mensagem: O plano \\\"Plano Teste US020 C\\\" não está ativo e não pode ser subscrito.\", () => pm.expect(pm.response.json().error).to.eql(\"O plano \\\"Plano Teste US020 C\\\" não está ativo e não pode ser subscrito.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planC}}\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Plano inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test(\"Mensagem: O plano de subscrição com id=999999999 não existe.\", () => pm.expect(pm.response.json().error).to.eql(\"O plano de subscrição com id=999999999 não existe.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": 999999999\n}"
+        }
+      }
+    },
+    {
+      "name": "6. O leitor 2 continua sem subscrições -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Os pedidos recusados não foram gravados', () => pm.expect(pm.response.json()).to.eql([]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Leitor inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test(\"Mensagem: O leitor com id=000000000000000000000000 não existe.\", () => pm.expect(pm.response.json().error).to.eql(\"O leitor com id=000000000000000000000000 não existe.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/000000000000000000000000/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "000000000000000000000000",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planA}}\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Id do leitor inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/abc/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "abc",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planA}}\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Sem planId -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Erro no campo planId', () => pm.expect(pm.response.json().validation.body.keys).to.include('planId'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "10. planId inválido (texto) -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Erro no campo planId', () => pm.expect(pm.response.json().validation.body.keys).to.include('planId'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": \"abc\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11. planId não positivo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": 0\n}"
+        }
+      }
+    },
+    {
+      "name": "12. Campo não permitido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId2}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId2}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planA}},\n  \"status\": \"ATIVA\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13. Cancelar o pedido pendente (US022) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Pedido cancelado', () => pm.expect(pm.response.json().status).to.eql('CANCELADA'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions/{{subscriptionId}}/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions",
+            "{{subscriptionId}}",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "14. Sem pedido pendente, já pode pedir outro plano -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Novo pedido PENDENTE do plano B', () => { pm.expect(b.status).to.eql('PENDENTE'); pm.expect(b.planDesignation).to.eql('Plano Teste US020 B'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"planId\": {{planB}}\n}"
+        }
+      }
+    },
+    {
+      "name": "15. Histórico com os dois pedidos (mais recente primeiro) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const lista = pm.response.json();",
+              "pm.test('Dois pedidos: PENDENTE (B) e CANCELADA (A)', () => { pm.expect(lista.map(s => s.status)).to.eql(['PENDENTE', 'CANCELADA']); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/readers/{{readerId}}/subscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "readers",
+            "{{readerId}}",
+            "subscriptions"
+          ]
+        }
+      }
+    }
+  ]
+}

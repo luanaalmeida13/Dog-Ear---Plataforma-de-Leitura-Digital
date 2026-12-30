@@ -1,0 +1,40 @@
+.comment {
+    border: 2px solid navy;
+    padding: 10px;
+    margin-bottom: 15px;
+    max-width: 700px;
+}
+
+.header {
+    font-weight: bold;
+    color: navy;
+}
+
+.text {
+    white-space: pre-line;
+}
+
+.spoiler {
+    color: white;
+    background-color: firebrick;
+    padding: 2px 6px;
+    margin-left: 5px;
+}
+
+.message {
+    color: chocolate;
+    font-weight: bold;
+}
+
+.btn {
+    background-color: white;
+    color: black;
+    border: 2px solid navy;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.btn:hover {
+    background-color: green;
+    color: white;
+}

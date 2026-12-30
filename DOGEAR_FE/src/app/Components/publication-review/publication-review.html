@@ -1,0 +1,52 @@
+@if (publication(); as p) {
+<table>
+    <tr>
+        <td colspan="3" class="title">{{ p.title }}</td>
+    </tr>
+    <tr>
+        <td class="label">editora:</td>
+        <td class="value">{{ p.publisher }}</td>
+        <td rowspan="10"><img [src]="p.cover" [alt]="'Capa de ' + p.title" width="150"></td>
+    </tr>
+    <tr>
+        <td class="label">autores:</td>
+        <td class="value">{{ p.authors.join(', ') }}</td>
+    </tr>
+    <tr>
+        <td class="label">tipo:</td>
+        <td class="value">{{ p.publicationType }}</td>
+    </tr>
+    <tr>
+        <td class="label">géneros:</td>
+        <td class="value">{{ p.genres.join(', ') }}</td>
+    </tr>
+    <tr>
+        <td class="label">idioma:</td>
+        <td class="value">{{ p.language }}</td>
+    </tr>
+    <tr>
+        <td class="label">data de edição:</td>
+        <td class="value">{{ p.editionDate | date: 'dd/MM/yyyy' }}</td>
+    </tr>
+    <tr>
+        <td class="label">extensão:</td>
+        <td class="value">{{ p.extension }} {{ p.extensionUnit === 'Minute' ? 'minutos' : 'páginas' }}</td>
+    </tr>
+    <tr>
+        <td class="label">ficheiro:</td>
+        <td class="value">{{ p.file }} ({{ p.fileFormat }})</td>
+    </tr>
+    <tr>
+        <td class="label">ISBN / ISSN:</td>
+        <td class="value">{{ p.isbn ?? p.issn ?? '-' }} @if (p.issueNumber) { (nº {{ p.issueNumber }}) }</td>
+    </tr>
+    <tr>
+        <td class="label">submetida em:</td>
+        <td class="value">{{ p.submissionDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+    </tr>
+    <tr>
+        <td class="label">sinopse:</td>
+        <td class="value" colspan="2">{{ p.synopsis }}</td>
+    </tr>
+</table>
+}

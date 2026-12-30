@@ -1,0 +1,34 @@
+<app-admin-menu></app-admin-menu>
+
+<h2>Pedidos de subscrição pendentes</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (allPending(); as pending) {
+<table>
+    <tr>
+        <th>Leitor</th>
+        <th>Email</th>
+        <th>Plano</th>
+        <th>Pedido em</th>
+        <th>Início previsto</th>
+        <th></th>
+    </tr>
+    @for (s of pending; track s.id) {
+    <tr>
+        <td>{{ s.readerName }}</td>
+        <td>{{ s.readerEmail }}</td>
+        <td>{{ s.planDesignation ?? s.planId }}</td>
+        <td>{{ s.requestDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ s.startDate | date: 'dd/MM/yyyy' }}</td>
+        <td><button class="btn" (click)="activate(s)">Confirmar pagamento e ativar</button></td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="6">Não há pedidos de subscrição pendentes.</td>
+    </tr>
+    }
+</table>
+}

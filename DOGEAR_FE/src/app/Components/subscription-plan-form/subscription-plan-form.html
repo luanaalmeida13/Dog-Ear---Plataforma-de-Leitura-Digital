@@ -1,0 +1,44 @@
+<fieldset>
+    <legend>{{ plan() ? 'Alterar o plano "' + plan()!.designation + '"' : 'Novo plano de subscrição' }}</legend>
+
+    <p>
+        <label for="planCode">Código interno:</label>
+        <input id="planCode" #code [value]="plan()?.code ?? ''" maxlength="50">
+    </p>
+    <p>
+        <label for="planDesignation">Designação:</label>
+        <input id="planDesignation" #designation [value]="plan()?.designation ?? ''" maxlength="100">
+    </p>
+    <p>
+        <label for="planPrice">Preço (€):</label>
+        <input id="planPrice" type="number" min="0" step="0.01" #price [value]="plan()?.price ?? ''">
+    </p>
+    <p>
+        <label for="planDuration">Duração:</label>
+        <select id="planDuration" #duration [value]="plan()?.duration ?? 'Monthly'">
+            <option value="Monthly">Mensal</option>
+            <option value="Annual">Anual</option>
+        </select>
+    </p>
+    <p>
+        <label for="planMax">Nº máximo de publicações (vazio = ilimitado):</label>
+        <input id="planMax" type="number" min="1" step="1" #max [value]="plan()?.maxPublications ?? ''">
+    </p>
+
+    <p>Tipos de publicação incluídos:</p>
+    <ul>
+        @for (t of activeTypes(); track t.publicationTypeId) {
+        <li>
+            <input type="checkbox" [id]="'planType-' + t.publicationTypeId" #cb
+                [checked]="selectedTypeIds().includes(t.publicationTypeId)"
+                (change)="toggleType(t.publicationTypeId, cb.checked)">
+            <label [for]="'planType-' + t.publicationTypeId">{{ t.designation }}</label>
+        </li>
+        } @empty {
+        <li>Não há tipos de publicação ativos.</li>
+        }
+    </ul>
+
+    <button class="btn" (click)="submit(code.value, designation.value, price.value, duration.value, max.value)">Gravar</button>
+    <button class="btn" (click)="cancelled.emit()">Cancelar</button>
+</fieldset>

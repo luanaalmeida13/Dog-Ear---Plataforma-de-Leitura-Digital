@@ -1,0 +1,51 @@
+.label {
+    font-weight: bold;
+    text-align: right;
+}
+
+.value {
+    font-style: italic;
+}
+
+table {
+    margin-bottom: 20px;
+}
+
+tr {
+    height: 30px;
+}
+
+img {
+    height: 250px;
+}
+
+.message {
+    color: chocolate;
+    font-weight: bold;
+}
+
+.btn {
+    background-color: white;
+    color: black;
+    border: 2px solid navy;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background-color: green;
+    color: white;
+}
+
+.hint {
+    margin-left: 10px;
+    color: dimgray;
+    font-style: italic;
+}
+
+.genre {
+    margin-right: 15px;
+}
+
+.rejection {
+    color: firebrick;
+}

@@ -1,0 +1,831 @@
+{
+  "info": {
+    "name": "CATALOGO_BE - US004 Registar plano de subscrição",
+    "description": "US004 - Como administrador, pretendo registar um plano de subscrição, indicando o código (único), a designação, o preço, a duração (mensal ou anual), o número máximo de publicações em simultâneo na biblioteca pessoal (ou ilimitado) e os tipos de publicação incluídos (pelo menos um, e todos ativos).\n\nRequer o CATALOGO_BE (http://localhost:5059) a correr. As coleções criam os seus próprios dados (nomes únicos com a variável ts) e podem ser executadas várias vezes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar tipo de publicação \"typeId\" -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US004 typeId {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"EPUB\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar tipo de publicação \"typeInactive\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeInactive', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US004 typeInactive {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"EPUB\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "0a. [preparação] Inativar o segundo tipo -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/PublicationTypes/{{typeInactive}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes",
+            "{{typeInactive}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Registar plano mensal com limite -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Código em maiúsculas', () => pm.expect(b.code).to.eql(('TESTE-US004-A-' + pm.collectionVariables.get('ts')).toUpperCase()));",
+              "pm.test('Preço, duração e limite', () => { pm.expect(b.price).to.eql(9.99); pm.expect(b.duration).to.eql('Monthly'); pm.expect(b.maxPublications).to.eql(5); pm.expect(b.isUnlimited).to.eql(false); });",
+              "pm.test('Inclui o tipo e fica ativo', () => { pm.expect(b.publicationTypes.length).to.eql(1); pm.expect(b.isActive).to.eql(true); });",
+              "const schema = {\"type\":\"object\",\"required\":[\"subscriptionPlanId\",\"code\",\"designation\",\"price\",\"duration\",\"isUnlimited\",\"publicationTypes\",\"isActive\"]};\npm.test('Schema válido', () => pm.expect(tv4.validate(pm.response.json(), schema)).to.be.true);",
+              "pm.collectionVariables.set('planA', b.subscriptionPlanId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"teste-us004-a-{{ts}}\",\n  \"designation\": \"Plano A\",\n  \"price\": 9.99,\n  \"duration\": \"Monthly\",\n  \"maxPublications\": 5,\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Registar plano anual ilimitado (sem máximo) -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Ilimitado', () => { pm.expect(b.isUnlimited).to.eql(true); pm.expect(b.maxPublications).to.eql(null); pm.expect(b.duration).to.eql('Annual'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-B-{{ts}}\",\n  \"designation\": \"Plano B\",\n  \"price\": 79,\n  \"duration\": \"Annual\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Código repetido -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-A-{{ts}}\",\n  \"designation\": \"Outro\",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Preço zero -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \"X\",\n  \"price\": 0,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Preço com três casas decimais -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \"X\",\n  \"price\": 1.234,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Duração inválida -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \"X\",\n  \"price\": 5,\n  \"duration\": \"Weekly\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Máximo de publicações zero -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \"X\",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"maxPublications\": 0,\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Sem tipos de publicação -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \"X\",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Tipo de publicação inativo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \"X\",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    {{typeInactive}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "10. Tipo de publicação inexistente -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \"X\",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    999999\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "11. Código só com dígitos -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"12345\",\n  \"designation\": \"X\",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "12. Código com caracteres inválidos -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE US004 !\",\n  \"designation\": \"X\",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "13. Designação vazia -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"TESTE-US004-C-{{ts}}\",\n  \"designation\": \" \",\n  \"price\": 5,\n  \"duration\": \"Monthly\",\n  \"publicationTypeIds\": [\n    {{typeId}}\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "14. Consultar plano por código -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mesmo plano', () => pm.expect(pm.response.json().subscriptionPlanId).to.eql(Number(pm.collectionVariables.get('planA'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans/TESTE-US004-A-{{ts}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans",
+            "TESTE-US004-A-{{ts}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "15. Consultar plano por id -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans/{{planA}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans",
+            "{{planA}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "16. Plano inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans",
+            "999999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "17. Listar planos -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('É uma lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/SubscriptionPlans",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "SubscriptionPlans"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "typeInactive",
+      "value": ""
+    },
+    {
+      "key": "typeId",
+      "value": ""
+    },
+    {
+      "key": "planA",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+table {
+    border-collapse: collapse;
+    margin: 20px 0;
+}
+
+th, td {
+    border: 1px solid navy;
+    padding: 5px 10px;
+    text-align: left;
+}
+
+.status {
+    font-weight: bold;
+}
+
+.message {
+    color: chocolate;
+    font-weight: bold;
+}
+
+.btn {
+    background-color: white;
+    color: black;
+    border: 2px solid navy;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.btn:hover {
+    background-color: green;
+    color: white;
+}

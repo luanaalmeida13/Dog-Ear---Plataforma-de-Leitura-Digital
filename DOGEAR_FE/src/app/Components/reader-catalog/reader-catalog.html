@@ -1,0 +1,58 @@
+<app-reader-menu [readerId]="readerId()"></app-reader-menu>
+
+<h2>Catálogo</h2>
+
+<label for="title">Título:</label>
+<input id="title" #titleInput [value]="title()" (keyup.enter)="search(titleInput.value, 1)">
+<button class="btn" (click)="search(titleInput.value, 1)">Pesquisar</button>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (thePage(); as page) {
+<table>
+    <tr>
+        <th>Capa</th>
+        <th>Título</th>
+        <th>Autores</th>
+        <th>Tipo</th>
+        <th>Classificação</th>
+        <th>No meu plano</th>
+        <th></th>
+    </tr>
+    @for (p of page.items; track p.publicationId) {
+    <tr>
+        <td><img [src]="p.cover" [alt]="'Capa de ' + p.title"></td>
+        <td>{{ p.title }}</td>
+        <td>{{ p.authors.join(', ') }}</td>
+        <td>{{ p.publicationType }}</td>
+        <td>{{ p.averageRating ?? '-' }}</td>
+        <td>
+            @if (!hasActiveSubscription()) { - }
+            @else if (p.includedInPlan) { Incluída }
+            @else { Não incluída }
+        </td>
+        <td>
+            @if (libraryIds().includes(p.publicationId)) {
+            <span class="reason">Já está na biblioteca</span>
+            } @else if (!hasActiveSubscription()) {
+            <span class="reason">Não tem uma subscrição ativa</span>
+            } @else if (p.includedInPlan) {
+            <button class="btn" (click)="addToLibrary(p)">Adicionar à biblioteca</button>
+            } @else {
+            <span class="reason">O tipo "{{ p.publicationType }}" não está incluído no seu plano</span>
+            }
+        </td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="7">Nenhuma publicação encontrada.</td>
+    </tr>
+    }
+</table>
+
+<button class="btn" [disabled]="page.page <= 1" (click)="search(title(), page.page - 1)">Anterior</button>
+Página {{ page.page }} de {{ page.totalPages }}
+<button class="btn" [disabled]="page.page >= page.totalPages" (click)="search(title(), page.page + 1)">Seguinte</button>
+}

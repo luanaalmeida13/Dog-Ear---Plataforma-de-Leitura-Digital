@@ -1,0 +1,44 @@
+.label {
+    font-weight: bold;
+    text-align: right;
+}
+
+.value {
+    font-style: italic;
+}
+
+tr {
+    height: 30px;
+}
+
+img {
+    height: 250px;
+}
+
+.message {
+    color: chocolate;
+    font-weight: bold;
+}
+
+.comment {
+    border: 1px solid navy;
+    padding: 5px 10px;
+    margin-bottom: 10px;
+}
+
+.spoiler {
+    font-style: italic;
+    color: gray;
+}
+
+.btn {
+    background-color: white;
+    color: black;
+    border: 2px solid navy;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background-color: green;
+    color: white;
+}

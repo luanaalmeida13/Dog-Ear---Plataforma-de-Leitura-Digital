@@ -1,0 +1,53 @@
+<section class="review" aria-label="A minha avaliação">
+    <h3>A minha avaliação</h3>
+
+    @if (message()) {
+    <p class="message" role="status">{{ message() }}</p>
+    }
+
+    @if (theReview() !== undefined) {
+
+    <!-- estado de moderação do comentário (só se a avaliação tiver comentário) -->
+    @if (theReview()?.comment; as c) {
+    <p>
+        Estado do comentário:
+        <span class="state" [class.approved]="c.status === 'APROVADO'" [class.rejected]="c.status === 'REJEITADO'">
+            {{ c.status }}
+        </span>
+        @if (c.status === 'REJEITADO' && c.rejectionReason) {
+        <span class="reason">— motivo: {{ c.rejectionReason }}</span>
+        }
+    </p>
+    @if (c.status === 'PENDENTE') {
+    <p class="reason">O comentário só fica visível aos outros leitores depois de ser aprovado por um curador.</p>
+    }
+    }
+
+    <!-- formulário: vazio para avaliar, preenchido com a avaliação atual para alterar -->
+    <div class="field">
+        <label for="rating">Classificação:</label>
+        <select id="rating" #rating>
+            @for (n of ratings; track n) {
+            <option [value]="n" [selected]="n === (theReview()?.rating ?? 5)">{{ n }} ★</option>
+            }
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="comment">Comentário (opcional):</label>
+        <textarea id="comment" #comment maxlength="1000" rows="3" [value]="theReview()?.comment?.text ?? ''"></textarea>
+    </div>
+
+    <div class="field">
+        <input type="checkbox" id="spoilers" #spoilers [checked]="theReview()?.comment?.hasSpoilers ?? false">
+        <label for="spoilers">O comentário contém spoilers</label>
+    </div>
+
+    <button class="btn" (click)="saveReview(rating.value, comment.value, spoilers.checked)">
+        {{ theReview() ? 'Guardar alterações' : 'Avaliar' }}
+    </button>
+    @if (theReview()) {
+    <button class="btn" (click)="deleteReview()">Eliminar avaliação</button>
+    }
+    }
+</section>

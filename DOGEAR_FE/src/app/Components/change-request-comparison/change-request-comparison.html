@@ -1,0 +1,32 @@
+@if (request(); as r) {
+@if (currentPublication(); as p) {
+<table>
+    <caption>Pedido de alteração nº {{ r.requestId }} ({{ p.publisher }})</caption>
+    <tr>
+        <th scope="col"></th>
+        <th scope="col">Versão atual</th>
+        <th scope="col">Versão proposta</th>
+    </tr>
+    <tr>
+        <th scope="row">Título</th>
+        <td>{{ p.title }}</td>
+        <td [class.changed]="p.title !== r.proposedTitle">{{ r.proposedTitle }}</td>
+    </tr>
+    <tr>
+        <th scope="row">Sinopse</th>
+        <td>{{ p.synopsis }}</td>
+        <td [class.changed]="p.synopsis !== r.proposedSynopsis">{{ r.proposedSynopsis }}</td>
+    </tr>
+    <tr>
+        <th scope="row">Autores</th>
+        <td>{{ p.authors.join(', ') }}</td>
+        <td>(sem alteração)</td>
+    </tr>
+    <tr>
+        <th scope="row">Tipo / géneros</th>
+        <td>{{ p.publicationType }} / {{ p.genres.join(', ') }}</td>
+        <td>(sem alteração)</td>
+    </tr>
+</table>
+}
+}

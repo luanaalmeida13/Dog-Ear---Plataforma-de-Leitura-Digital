@@ -1,0 +1,26 @@
+<fieldset>
+    <legend>{{ publicationType() ? 'Alterar o tipo "' + publicationType()!.designation + '"' : 'Novo tipo de publicação' }}</legend>
+
+    <p>
+        <label for="typeDesignation">Designação:</label>
+        <input id="typeDesignation" #designation [value]="publicationType()?.designation ?? ''" maxlength="100">
+    </p>
+    <p>
+        <label for="typeUnit">Unidade de extensão:</label>
+        <select id="typeUnit" #unit [value]="publicationType()?.extensionUnit ?? 'Page'">
+            <option value="Page">Páginas</option>
+            <option value="Minute">Minutos</option>
+        </select>
+    </p>
+    <p>
+        <input id="typeHighlights" type="checkbox" #highlights [checked]="publicationType()?.allowsHighlights ?? false">
+        <label for="typeHighlights">Admite destaques (não disponível em tipos medidos em minutos)</label>
+    </p>
+    <p>
+        <label for="typeFormats">Formatos aceites (separados por vírgulas):</label>
+        <input id="typeFormats" #formats [value]="publicationType()?.acceptedFormats?.join(', ') ?? ''" placeholder="EPUB, PDF">
+    </p>
+
+    <button class="btn" (click)="submit(designation.value, unit.value, highlights.checked, formats.value)">Gravar</button>
+    <button class="btn" (click)="cancelled.emit()">Cancelar</button>
+</fieldset>

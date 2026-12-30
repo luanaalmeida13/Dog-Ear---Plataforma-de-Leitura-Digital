@@ -1,0 +1,596 @@
+{
+  "info": {
+    "name": "CATALOGO_BE - US007 Registar editora",
+    "description": "US007 - Como administrador, pretendo registar uma editora, indicando o nome, o NIPC (único), o email e a morada.\n\nRequer o CATALOGO_BE (http://localhost:5059) a correr. As coleções criam os seus próprios dados (nomes únicos com a variável ts) e podem ser executadas várias vezes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Registar editora -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));",
+              "const d = [5, ...Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))];",
+              "let s = 0; for (let i = 0; i < 8; i++) s += d[i] * (9 - i);",
+              "let c = 11 - (s % 11); if (c >= 10) c = 0;",
+              "pm.collectionVariables.set('nipc', d.join('') + c);   // NIPC válido e diferente em cada execução",
+              "let bad = (c + 1) % 10; pm.collectionVariables.set('badNipc', d.join('') + bad);   // mesmo NIPC com o dígito de controlo errado"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Dados da editora', () => { pm.expect(b.name).to.eql('Editora Teste US007 ' + pm.collectionVariables.get('ts')); pm.expect(b.nipc).to.eql(pm.collectionVariables.get('nipc')); pm.expect(b.address).to.eql('Rua do Teste, 1, Porto'); });",
+              "const schema = {\"type\":\"object\",\"required\":[\"publisherId\",\"name\",\"nipc\",\"email\",\"address\"]};\npm.test('Schema válido', () => pm.expect(tv4.validate(pm.response.json(), schema)).to.be.true);",
+              "pm.collectionVariables.set('publisherId', b.publisherId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"  Editora Teste US007 {{ts}} \",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"editora.us007.{{ts}}@teste.pt\",\n  \"address\": \"Rua do Teste, 1, Porto\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. NIPC repetido -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outra\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"outra.us007.{{ts}}@teste.pt\",\n  \"address\": \"Rua B\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. NIPC com dígito de controlo inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outra\",\n  \"nipc\": \"{{badNipc}}\",\n  \"email\": \"outra.us007.{{ts}}@teste.pt\",\n  \"address\": \"Rua B\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. NIPC com letras -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outra\",\n  \"nipc\": \"50000000A\",\n  \"email\": \"outra.us007.{{ts}}@teste.pt\",\n  \"address\": \"Rua B\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. NIPC com tamanho errado -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outra\",\n  \"nipc\": \"5000\",\n  \"email\": \"outra.us007.{{ts}}@teste.pt\",\n  \"address\": \"Rua B\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Email inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outra\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"isto-nao-e-um-email\",\n  \"address\": \"Rua B\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Email com nome de apresentação -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outra\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"Nome <a@b.pt>\",\n  \"address\": \"Rua B\"\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Nome vazio -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \" \",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"a@b.pt\",\n  \"address\": \"Rua B\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Morada vazia -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outra\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"a@b.pt\",\n  \"address\": \" \"\n}"
+        }
+      }
+    },
+    {
+      "name": "10. Corpo sem campos obrigatórios -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "11. Consultar por id -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mesmo NIPC', () => pm.expect(pm.response.json().nipc).to.eql(pm.collectionVariables.get('nipc')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers/{{publisherId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers",
+            "{{publisherId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Consultar por NIPC -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mesma editora', () => pm.expect(pm.response.json().publisherId).to.eql(Number(pm.collectionVariables.get('publisherId'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers/{{nipc}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers",
+            "{{nipc}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "13. Editora inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers",
+            "999999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "14. Listar editoras -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Inclui a editora', () => pm.expect(pm.response.json().some(p => p.publisherId === Number(pm.collectionVariables.get('publisherId')))).to.be.true);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publishers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "nipc",
+      "value": ""
+    },
+    {
+      "key": "badNipc",
+      "value": ""
+    },
+    {
+      "key": "publisherId",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

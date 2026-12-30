@@ -1,0 +1,89 @@
+<section class="annotations" aria-label="Anotações">
+    @if (message()) {
+    <p class="message" role="status">{{ message() }}</p>
+    }
+    @if (currentPosition() < 1) {
+    <p class="reason">Comece a ler para poder criar anotações.</p>
+    }
+
+    <!-- marcadores -->
+    <h3>Marcadores</h3>
+    <label for="bookmarkLabel">Etiqueta (opcional):</label>
+    <input id="bookmarkLabel" #bookmarkLabel maxlength="100">
+    <button class="btn" [disabled]="currentPosition() < 1"
+        (click)="createBookmark(bookmarkLabel.value); bookmarkLabel.value = ''">
+        {{ isAudio() ? 'Marcar o minuto' : 'Marcar a página' }} {{ currentPosition() }}
+    </button>
+    <ul>
+        @for (b of allBookmarks(); track b.id) {
+        <li>
+            {{ isAudio() ? 'Minuto' : 'Página' }} {{ b.position }}@if (b.label) { — {{ b.label }} }
+            <button class="btn" (click)="goTo.emit(b.position)">Ir</button>
+            <button class="btn" (click)="deleteBookmark(b)">Eliminar</button>
+        </li>
+        } @empty {
+        <li class="reason">Ainda não tem marcadores.</li>
+        }
+    </ul>
+
+    <!-- destaques (só nos tipos de publicação que os admitem) -->
+    @if (allowsHighlights()) {
+    <h3>Destaques</h3>
+    <label for="highlightText">Excerto:</label>
+    <input id="highlightText" #highlightText maxlength="1000">
+    <label for="highlightColor">Cor:</label>
+    <select id="highlightColor" #highlightColor>
+        @for (c of highlightColors; track c) {
+        <option [value]="c">{{ c }}</option>
+        }
+    </select>
+    <button class="btn" [disabled]="currentPosition() < 1"
+        (click)="createHighlight(highlightText.value, highlightColor.value); highlightText.value = ''">
+        Destacar na página {{ currentPosition() }}
+    </button>
+    <ul>
+        @for (h of allHighlights(); track h.id) {
+        <li>
+            <span class="highlight" [style.background-color]="cssColor(h.color)">«{{ h.text }}»</span>
+            (página {{ h.position }})
+            <button class="btn" (click)="goTo.emit(h.position)">Ir</button>
+            <button class="btn" (click)="deleteHighlight(h)">Eliminar</button>
+        </li>
+        } @empty {
+        <li class="reason">Ainda não tem destaques.</li>
+        }
+    </ul>
+    }
+
+    <!-- notas -->
+    <h3>Notas</h3>
+    <label for="noteText">Nota:</label>
+    <textarea id="noteText" #noteText maxlength="2000" rows="2"></textarea>
+    <label for="noteTarget">Associar a:</label>
+    <select id="noteTarget" #noteTarget>
+        <option value="">{{ isAudio() ? 'Minuto' : 'Página' }} {{ currentPosition() }}</option>
+        @if (allowsHighlights()) {
+        @for (h of allHighlights(); track h.id) {
+        <option [value]="h.id">Destaque «{{ h.text }}» (página {{ h.position }})</option>
+        }
+        }
+    </select>
+    <button class="btn" [disabled]="currentPosition() < 1"
+        (click)="createNote(noteText.value, noteTarget.value); noteText.value = ''">
+        Criar nota
+    </button>
+    <ul>
+        @for (n of allNotes(); track n.id) {
+        <li>
+            {{ n.text }}
+            <span class="reason">
+                ({{ unit() }} {{ n.position }}@if (n.highlightId) {, destaque «{{ highlightText(n.highlightId) }}»})
+            </span>
+            <button class="btn" (click)="goTo.emit(n.position)">Ir</button>
+            <button class="btn" (click)="deleteNote(n)">Eliminar</button>
+        </li>
+        } @empty {
+        <li class="reason">Ainda não tem notas.</li>
+        }
+    </ul>
+</section>

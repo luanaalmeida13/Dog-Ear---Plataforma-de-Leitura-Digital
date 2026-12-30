@@ -1,0 +1,19 @@
+@if (publisher(); as p) {
+<table>
+    <tr>
+        <td colspan="2" class="name">{{ p.name }}</td>
+    </tr>
+    <tr>
+        <td class="label">NIPC:</td>
+        <td class="value">{{ p.nipc }}</td>
+    </tr>
+    <tr>
+        <td class="label">email:</td>
+        <td class="value">{{ p.email }}</td>
+    </tr>
+    <tr>
+        <td class="label">morada:</td>
+        <td class="value">{{ p.address }}</td>
+    </tr>
+</table>
+}

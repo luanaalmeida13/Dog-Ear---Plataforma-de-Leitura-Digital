@@ -1,0 +1,23 @@
+<fieldset>
+    <legend>Nova editora</legend>
+
+    <p>
+        <label for="publisherName">Nome:</label>
+        <input id="publisherName" #name maxlength="150">
+    </p>
+    <p>
+        <label for="publisherNipc">NIPC:</label>
+        <input id="publisherNipc" #nipc maxlength="9">
+    </p>
+    <p>
+        <label for="publisherEmail">Email:</label>
+        <input id="publisherEmail" type="email" #email maxlength="150">
+    </p>
+    <p>
+        <label for="publisherAddress">Morada:</label>
+        <input id="publisherAddress" #address maxlength="250" size="50">
+    </p>
+
+    <button class="btn" (click)="submit(name.value, nipc.value, email.value, address.value)">Registar</button>
+    <button class="btn" (click)="cancelled.emit()">Cancelar</button>
+</fieldset>

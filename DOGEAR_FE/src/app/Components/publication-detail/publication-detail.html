@@ -1,0 +1,72 @@
+<app-public-menu></app-public-menu>
+
+<a routerLink="/catalogo">&larr; Voltar ao catálogo</a>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (thePublication(); as p) {
+<h2>{{ p.title }}</h2>
+<table>
+    <tr>
+        <td class="label">Autores:</td>
+        <td class="value">{{ p.authors.join(', ') }}</td>
+        <td rowspan="9"><img [src]="p.cover" [alt]="'Capa de ' + p.title"></td>
+    </tr>
+    <tr>
+        <td class="label">Editora:</td>
+        <td class="value">{{ p.publisher }}</td>
+    </tr>
+    <tr>
+        <td class="label">Tipo:</td>
+        <td class="value">{{ p.publicationType }}</td>
+    </tr>
+    <tr>
+        <td class="label">Géneros:</td>
+        <td class="value">{{ p.genres.join(', ') }}</td>
+    </tr>
+    <tr>
+        <td class="label">Idioma:</td>
+        <td class="value">{{ p.language }}</td>
+    </tr>
+    <tr>
+        <td class="label">Data de edição:</td>
+        <td class="value">{{ p.editionDate | date: 'dd/MM/yyyy' }}</td>
+    </tr>
+    <tr>
+        <td class="label">Extensão:</td>
+        <td class="value">{{ p.extension }} {{ p.extensionUnit === 'Minute' ? 'minutos' : 'páginas' }}</td>
+    </tr>
+    <tr>
+        <td class="label">Formato:</td>
+        <td class="value">{{ p.fileFormat }}</td>
+    </tr>
+    <tr>
+        <td class="label">{{ p.issn ? 'ISSN:' : 'ISBN:' }}</td>
+        <td class="value">{{ p.issn ?? p.isbn ?? '-' }} @if (p.issueNumber) { (nº {{ p.issueNumber }}) }</td>
+    </tr>
+</table>
+
+<h3>Sinopse</h3>
+<p>{{ p.synopsis }}</p>
+}
+
+@if (theSummary(); as s) {
+<h3>Classificação média: {{ s.totalReviews > 0 ? s.averageRating : '-' }} ({{ s.totalReviews }} avaliações)</h3>
+
+<h3>Comentários</h3>
+@for (c of s.comments; track c.id) {
+<div class="comment">
+    <p class="label">{{ c.rating }}/5 &middot; {{ c.reviewDate | date: 'dd/MM/yyyy' }}</p>
+    @if (c.hasSpoilers && !shownSpoilers().includes(c.id)) {
+    <p class="spoiler">Este comentário contém spoilers.</p>
+    <button class="btn" (click)="showSpoiler(c.id)">Mostrar comentário</button>
+    } @else {
+    <p>{{ c.comment }}</p>
+    }
+</div>
+} @empty {
+<p>Ainda não há comentários aprovados.</p>
+}
+}

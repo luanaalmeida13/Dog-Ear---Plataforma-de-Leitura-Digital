@@ -1,0 +1,48 @@
+<app-reader-menu [readerId]="readerId()"></app-reader-menu>
+
+<h2>As minhas estantes</h2>
+
+<label for="newShelf">Nova estante:</label>
+<input id="newShelf" #newName maxlength="100">
+<button class="btn" (click)="createShelf(newName.value); newName.value = ''">Criar</button>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (allShelves(); as shelves) {
+@for (s of shelves; track s.id) {
+<div class="shelf">
+    <p class="shelfname">{{ s.name }} ({{ s.publicationCount }})</p>
+
+    <label [for]="'rename-' + s.id">Novo nome:</label>
+    <input [id]="'rename-' + s.id" #rename [value]="s.name" maxlength="100">
+    <button class="btn" (click)="renameShelf(s, rename.value)">Renomear</button>
+    <button class="btn" (click)="deleteShelf(s)">Eliminar estante</button>
+
+    <ul>
+        @for (id of s.publicationIds; track id) {
+        <li>
+            {{ titleOf(id) }}
+            <button class="btn" (click)="removePublication(s, id)">Retirar</button>
+        </li>
+        } @empty {
+        <li>A estante está vazia.</li>
+        }
+    </ul>
+
+    <label [for]="'add-' + s.id">Adicionar publicação da biblioteca:</label>
+    <select [id]="'add-' + s.id" #pub>
+        <option value="">-- escolher --</option>
+        @for (i of libraryItems(); track i.id) {
+        @if (!s.publicationIds.includes(i.publicationId)) {
+        <option [value]="i.publicationId">{{ i.title }}</option>
+        }
+        }
+    </select>
+    <button class="btn" (click)="addPublication(s, pub.value)">Adicionar</button>
+</div>
+} @empty {
+<p>Ainda não tem estantes.</p>
+}
+}

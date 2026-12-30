@@ -1,0 +1,19 @@
+<app-public-menu></app-public-menu>
+
+<h2>Iniciar sessão</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+<table>
+    <tr>
+        <td class="label"><label for="email">Email:</label></td>
+        <td><input id="email" type="email" #email></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="password">Palavra-passe:</label></td>
+        <td><input id="password" type="password" #password (keyup.enter)="login(email.value, password.value)"></td>
+    </tr>
+</table>
+<button class="btn" (click)="login(email.value, password.value)">Entrar</button>

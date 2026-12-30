@@ -1,0 +1,24 @@
+<app-public-menu></app-public-menu>
+
+<h2>Área da editora</h2>
+
+<p>Escolha a editora com que quer entrar.</p>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (allPublishers(); as publishers) {
+<table>
+    @for (p of publishers; track p.publisherId) {
+    <tr>
+        <td>{{ p.name }}</td>
+        <td><button class="btn" (click)="enter(p.publisherId)">Entrar</button></td>
+    </tr>
+    } @empty {
+    <tr>
+        <td>Não há editoras registadas.</td>
+    </tr>
+    }
+</table>
+}

@@ -1,0 +1,1610 @@
+{
+  "info": {
+    "name": "CATALOGO_BE - US016 Aprovar ou rejeitar publicações e pedidos de alteração",
+    "description": "US016 - Como curador, pretendo aprovar ou rejeitar uma publicação submetida ou um pedido de alteração. Na rejeição, é obrigatório indicar o motivo; na aprovação, fica registada a data e o curador que a efetuou.\n\nO curador tem de estar registado em api/Curators e é indicado pelo curatorId.\n\nRequer o CATALOGO_BE (http://localhost:5059) a correr. As coleções criam os seus próprios dados (nomes únicos com a variável ts) e podem ser executadas várias vezes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0a. [preparação] Registar curador -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "const schema = {\"type\":\"object\",\"required\":[\"curatorId\",\"name\",\"email\"]};\npm.test('Schema válido', () => pm.expect(tv4.validate(pm.response.json(), schema)).to.be.true);",
+              "pm.collectionVariables.set('curatorId', b.curatorId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Curators",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Curador Teste US016\",\n  \"email\": \"curador.us016.{{ts}}@teste.pt\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0b. Curador com email repetido -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Curators",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outro\",\n  \"email\": \"curador.us016.{{ts}}@teste.pt\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0c. Curador com email inválido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Curators",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Outro\",\n  \"email\": \"nao-e-email\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0d. Curador sem nome -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Curators",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \" \",\n  \"email\": \"x.{{ts}}@teste.pt\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0e. Consultar curador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mesmo curador', () => pm.expect(pm.response.json().name).to.eql('Curador Teste US016'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Curators/{{curatorId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators",
+            "{{curatorId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0f. Curador inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Curators/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators",
+            "999999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar tipo de publicação \"typeId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US016 typeId {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"EPUB\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar editora \"publisherId\" -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = [5, ...Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))];",
+              "let s = 0; for (let i = 0; i < 8; i++) s += d[i] * (9 - i);",
+              "let c = 11 - (s % 11); if (c >= 10) c = 0;",
+              "pm.collectionVariables.set('nipc', d.join('') + c);   // NIPC válido e diferente em cada execução",
+              "let bad = (c + 1) % 10; pm.collectionVariables.set('badNipc', d.join('') + bad);   // mesmo NIPC com o dígito de controlo errado"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('publisherId', pm.response.json().publisherId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publishers",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Editora Teste US016 publisherId {{ts}}\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"editora.us016.publisherId.{{ts}}@teste.pt\",\n  \"address\": \"Rua do Teste, 1, Porto\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar autor \"authorId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('authorId', pm.response.json().authorId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Authors",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Authors"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Autor Teste US016 authorId {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar género \"genreId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('genreId', pm.response.json().genreId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Genres",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Genres"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"Género Teste US016 genreId {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Submeter publicação \"pubA\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pubA', pm.response.json().publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"A aprovar {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{typeId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Publicação de teste US016.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"puba-us016.epub\",\n  \"extension\": 10\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Submeter publicação \"pubB\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pubB', pm.response.json().publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"A rejeitar {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{typeId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Publicação de teste US016.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"pubb-us016.epub\",\n  \"extension\": 10\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Submeter publicação \"pubD\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pubD', pm.response.json().publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Com pedido {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{typeId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Publicação de teste US016.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"pubd-us016.epub\",\n  \"extension\": 10\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Curador aprova \"pubD\" (PUBLICADA) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications/{{pubD}}/approve",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubD}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "0g. [preparação] Pedir alteração da publicação \"pubD\" -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubD}}/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubD}}",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedTitle\": \"Título aprovado {{ts}}\",\n  \"proposedSynopsis\": \"Sinopse aprovada.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "0h. [preparação] Obter o id do pedido -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json().changeRequests.find(x => x.publicationId === Number(pm.collectionVariables.get('pubD')));",
+              "pm.collectionVariables.set('requestA', r.requestId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/curator/pending-tasks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "curator",
+            "pending-tasks"
+          ]
+        }
+      }
+    },
+    {
+      "name": "1. Aprovar sem indicar o curador -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubA}}/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "2. Aprovar com curador inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubA}}/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": 999999\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Aprovar publicação submetida -> 200 (regista data e curador)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('PUBLICADA', () => pm.expect(b.status).to.eql('Published'));",
+              "pm.test('Regista o curador', () => pm.expect(b.approvedBy).to.eql('Curador Teste US016'));",
+              "pm.test('Regista a data', () => pm.expect(b.approvalDate).to.be.a('string'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubA}}/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "4. A publicação aprovada já está no catálogo -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Catalog/{{pubA}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Catalog",
+            "{{pubA}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Aprovar publicação que já não está submetida -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubA}}/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Rejeitar sem motivo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubB}}/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubB}}",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "7. Rejeitar com motivo em branco -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubB}}/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubB}}",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"   \"\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Rejeitar publicação submetida com motivo -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('REJEITADA', () => pm.expect(b.status).to.eql('Rejected'));",
+              "pm.test('Com motivo', () => pm.expect(b.rejectionReason).to.eql('Conteúdo repetido.'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubB}}/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubB}}",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Conteúdo repetido.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. A publicação rejeitada não está no catálogo -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Catalog/{{pubB}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Catalog",
+            "{{pubB}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. Rejeitar publicação já aprovada -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubA}}/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubA}}",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Tarde demais.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11. Aprovar publicação inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/999999/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "999999",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "12. Rejeitar publicação inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/999999/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "999999",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"X\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13. Aprovar pedido de alteração sem curador -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/{{requestA}}/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "{{requestA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "14. Aprovar pedido de alteração -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('APROVADO', () => pm.expect(b.requestStatus).to.eql('APROVADO'));",
+              "pm.test('Regista o curador e a data', () => { pm.expect(b.approvedBy).to.eql('Curador Teste US016'); pm.expect(b.approvalDate).to.be.a('string'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/{{requestA}}/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "{{requestA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "15. Os metadados propostos passam para a publicação -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Título novo', () => pm.expect(pm.response.json().title).to.eql('Título aprovado ' + pm.collectionVariables.get('ts')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Catalog/{{pubD}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Catalog",
+            "{{pubD}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "16. Aprovar outra vez o mesmo pedido -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/{{requestA}}/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "{{requestA}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "17. Novo pedido de alteração -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubD}}/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubD}}",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedTitle\": \"Título rejeitado {{ts}}\",\n  \"proposedSynopsis\": \"Sinopse rejeitada.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "18. Obter o id do novo pedido -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json().changeRequests.find(x => x.publicationId === Number(pm.collectionVariables.get('pubD')));",
+              "pm.collectionVariables.set('requestB', r.requestId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/curator/pending-tasks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "curator",
+            "pending-tasks"
+          ]
+        }
+      }
+    },
+    {
+      "name": "19. Rejeitar pedido sem motivo -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/{{requestB}}/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "{{requestB}}",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "20. Rejeitar pedido com motivo -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('REJEITADO', () => pm.expect(b.requestStatus).to.eql('REJEITADO'));",
+              "pm.test('Com motivo', () => pm.expect(b.rejectionReason).to.eql('Título enganador.'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/{{requestB}}/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "{{requestB}}",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Título enganador.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "21. A publicação mantém o título aprovado -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Título inalterado', () => pm.expect(pm.response.json().title).to.eql('Título aprovado ' + pm.collectionVariables.get('ts')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Catalog/{{pubD}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Catalog",
+            "{{pubD}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "22. Pedido de alteração inexistente (aprovar) -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/999999/approve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "999999",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "23. Pedido de alteração inexistente (rejeitar) -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/999999/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "999999",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"X\"\n}"
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "curatorId",
+      "value": ""
+    },
+    {
+      "key": "nipc",
+      "value": ""
+    },
+    {
+      "key": "publisherId",
+      "value": ""
+    },
+    {
+      "key": "authorId",
+      "value": ""
+    },
+    {
+      "key": "typeId",
+      "value": ""
+    },
+    {
+      "key": "genreId",
+      "value": ""
+    },
+    {
+      "key": "pubD",
+      "value": ""
+    },
+    {
+      "key": "pubA",
+      "value": ""
+    },
+    {
+      "key": "pubB",
+      "value": ""
+    },
+    {
+      "key": "requestA",
+      "value": ""
+    },
+    {
+      "key": "requestB",
+      "value": ""
+    },
+    {
+      "key": "badNipc",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

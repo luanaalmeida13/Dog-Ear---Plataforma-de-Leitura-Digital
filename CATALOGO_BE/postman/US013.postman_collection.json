@@ -1,0 +1,791 @@
+{
+  "info": {
+    "name": "CATALOGO_BE - US013 Pedir alteração de metadados",
+    "description": "US013 - Como editora, pretendo pedir a alteração dos metadados de uma publicação PUBLICADA. O pedido fica sujeito a validação e, até lá, mantém-se visível a versão anterior. Só pode existir um pedido pendente por publicação.\n\nRequer o CATALOGO_BE (http://localhost:5059) a correr. As coleções criam os seus próprios dados (nomes únicos com a variável ts) e podem ser executadas várias vezes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[preparação] Login do administrador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{leituraUrl}}/api/auth/login",
+          "host": [
+            "{{leituraUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar tipo de publicação \"typeId\" -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ts', String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('typeId', pm.response.json().publicationTypeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/PublicationTypes",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "PublicationTypes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"TESTE-US013 typeId {{ts}}\",\n  \"extensionUnit\": \"Page\",\n  \"allowsHighlights\": true,\n  \"acceptedFormats\": [\n    \"EPUB\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar editora \"publisherId\" -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = [5, ...Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))];",
+              "let s = 0; for (let i = 0; i < 8; i++) s += d[i] * (9 - i);",
+              "let c = 11 - (s % 11); if (c >= 10) c = 0;",
+              "pm.collectionVariables.set('nipc', d.join('') + c);   // NIPC válido e diferente em cada execução",
+              "let bad = (c + 1) % 10; pm.collectionVariables.set('badNipc', d.join('') + bad);   // mesmo NIPC com o dígito de controlo errado"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('publisherId', pm.response.json().publisherId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publishers",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publishers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Editora Teste US013 publisherId {{ts}}\",\n  \"nipc\": \"{{nipc}}\",\n  \"email\": \"editora.us013.publisherId.{{ts}}@teste.pt\",\n  \"address\": \"Rua do Teste, 1, Porto\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar autor \"authorId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('authorId', pm.response.json().authorId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Authors",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Authors"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Autor Teste US013 authorId {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar género \"genreId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('genreId', pm.response.json().genreId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Genres",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Genres"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"designation\": \"Género Teste US013 genreId {{ts}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Criar curador \"curatorId\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('curatorId', pm.response.json().curatorId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Curators",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Curators"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Curador Teste US013\",\n  \"email\": \"curador.us013.curatorId.{{ts}}@teste.pt\"\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Submeter publicação \"pubPublished\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pubPublished', pm.response.json().publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Original {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{typeId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Publicação de teste US013.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"pubpublished-us013.epub\",\n  \"extension\": 10\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Submeter publicação \"pubSubmitted\" -> 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pubSubmitted', pm.response.json().publicationId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"publisherId\": {{publisherId}},\n  \"title\": \"Por validar {{ts}}\",\n  \"authorIds\": [\n    {{authorId}}\n  ],\n  \"publicationTypeId\": {{typeId}},\n  \"genreIds\": [\n    {{genreId}}\n  ],\n  \"language\": \"pt\",\n  \"editionDate\": \"2024-01-15\",\n  \"synopsis\": \"Publicação de teste US013.\",\n  \"cover\": \"https://covers.openlibrary.org/b/id/240727-L.jpg\",\n  \"file\": \"pubsubmitted-us013.epub\",\n  \"extension\": 10\n}"
+        }
+      }
+    },
+    {
+      "name": "[preparação] Curador aprova \"pubPublished\" (PUBLICADA) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalogoUrl}}/api/Publications/{{pubPublished}}/approve",
+          "host": [
+            "{{catalogoUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubPublished}}",
+            "approve"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"curatorId\": {{curatorId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Pedir alteração de uma publicação PUBLICADA -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mensagem de sucesso', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubPublished}}/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubPublished}}",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedTitle\": \"Novo título {{ts}}\",\n  \"proposedSynopsis\": \"Nova sinopse.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Até à validação mantém-se a versão anterior -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Título anterior', () => pm.expect(b.title).to.eql('Original ' + pm.collectionVariables.get('ts')));",
+              "pm.test('Sinopse anterior', () => pm.expect(b.synopsis).to.include('Publicação de teste'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Catalog/{{pubPublished}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Catalog",
+            "{{pubPublished}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Segundo pedido enquanto o primeiro está pendente -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubPublished}}/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubPublished}}",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedTitle\": \"Outro título\",\n  \"proposedSynopsis\": \"Outra sinopse.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Publicação que não está PUBLICADA -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubSubmitted}}/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubSubmitted}}",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedTitle\": \"X\",\n  \"proposedSynopsis\": \"Y\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Publicação inexistente -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/999999/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "999999",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedTitle\": \"X\",\n  \"proposedSynopsis\": \"Y\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Pedido sem os campos propostos -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubPublished}}/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubPublished}}",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "7. O pedido pendente aparece na fila do curador -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "const r = b.changeRequests.find(x => x.publicationId === Number(pm.collectionVariables.get('pubPublished')));",
+              "pm.test('Pedido listado', () => { pm.expect(r).to.not.be.undefined; pm.expect(r.proposedTitle).to.eql('Novo título ' + pm.collectionVariables.get('ts')); });",
+              "pm.collectionVariables.set('requestId', r.requestId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/curator/pending-tasks",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "curator",
+            "pending-tasks"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. O curador rejeita o pedido -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('REJEITADO', () => pm.expect(pm.response.json().requestStatus).to.eql('REJEITADO'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/metadata-request/{{requestId}}/reject",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "metadata-request",
+            "{{requestId}}",
+            "reject"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Título demasiado longo.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Depois da decisão, é possível pedir nova alteração -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/Publications/{{pubPublished}}/metadata-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "Publications",
+            "{{pubPublished}}",
+            "metadata-request"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedTitle\": \"Título final {{ts}}\",\n  \"proposedSynopsis\": \"Sinopse final.\"\n}"
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:5059"
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "nipc",
+      "value": ""
+    },
+    {
+      "key": "publisherId",
+      "value": ""
+    },
+    {
+      "key": "authorId",
+      "value": ""
+    },
+    {
+      "key": "typeId",
+      "value": ""
+    },
+    {
+      "key": "genreId",
+      "value": ""
+    },
+    {
+      "key": "pubPublished",
+      "value": ""
+    },
+    {
+      "key": "curatorId",
+      "value": ""
+    },
+    {
+      "key": "pubSubmitted",
+      "value": ""
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    },
+    {
+      "key": "badNipc",
+      "value": ""
+    },
+    {
+      "key": "leituraUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@dogear.pt"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

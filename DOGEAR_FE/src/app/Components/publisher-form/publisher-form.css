@@ -1,0 +1,27 @@
+fieldset {
+    border: 2px solid chocolate;
+    max-width: 600px;
+    margin-bottom: 20px;
+}
+
+legend {
+    font-weight: bold;
+    color: chocolate;
+}
+
+label {
+    margin-right: 5px;
+}
+
+.btn {
+    background-color: white;
+    color: black;
+    border: 2px solid navy;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.btn:hover {
+    background-color: green;
+    color: white;
+}

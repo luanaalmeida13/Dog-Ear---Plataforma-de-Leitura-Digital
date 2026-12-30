@@ -1,0 +1,93 @@
+<app-publisher-menu [publisherId]="publisherId()"></app-publisher-menu>
+
+<h2>Estatísticas de leitura</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (statistics(); as s) {
+<!-- totais da editora (cada leitura pesa por igual) -->
+<div class="totals">
+    <div class="card">
+        <span class="value">{{ s.totalPublications }}</span>
+        <span class="label">Publicações</span>
+    </div>
+    <div class="card">
+        <span class="value">{{ s.totalReaders }}</span>
+        <span class="label">Leitores</span>
+    </div>
+    <div class="card">
+        <span class="value">{{ s.averagePercentRead | number: '1.0-1' }} %</span>
+        <span class="label">Percentagem média lida</span>
+    </div>
+    <div class="card">
+        <span class="value">{{ s.completionRate | number: '1.0-1' }} %</span>
+        <span class="label">Taxa de conclusão</span>
+    </div>
+</div>
+
+@if (s.publications.length === 0) {
+<p>Ainda não tem publicações publicadas ou retiradas, por isso não há estatísticas de leitura.</p>
+} @else {
+<!-- gráficos de barras: cada gráfico e cada indicador vêm da lista CHARTS do componente -->
+@for (chart of charts; track chart.title) {
+<section class="chart">
+    <h3>{{ chart.title }}</h3>
+
+    <div class="legend">
+        @for (indicator of chart.indicators; track indicator.key) {
+        <span><span class="swatch" [class]="indicator.cssClass"></span>{{ indicator.label }}</span>
+        }
+    </div>
+
+    @for (p of s.publications; track p.publicationId) {
+    <div class="row">
+        <span class="title">
+            {{ p.title }}
+            @if (p.status === 'Withdrawn') {
+            <span class="withdrawn">(RETIRADA)</span>
+            }
+        </span>
+        <div class="bars">
+            @for (indicator of chart.indicators; track indicator.key) {
+            <div class="bar-line" [attr.aria-label]="p.title + ' - ' + indicator.label + ': ' + p[indicator.key] + (isPercent(indicator) ? ' %' : '')">
+                <div class="track">
+                    <div class="bar" [class]="indicator.cssClass" [style.width.%]="barWidth(p, indicator)"></div>
+                </div>
+                <span class="bar-value">
+                    @if (isPercent(indicator)) {
+                    {{ p[indicator.key] | number: '1.0-1' }} %
+                    } @else {
+                    {{ p[indicator.key] }}
+                    }
+                </span>
+            </div>
+            }
+        </div>
+    </div>
+    }
+</section>
+}
+
+<!-- os números exatos de cada publicação -->
+<table>
+    <tr>
+        <th>Título</th>
+        <th>Estado</th>
+        <th>Nº de leitores</th>
+        <th>Percentagem média lida</th>
+        <th>Taxa de conclusão</th>
+    </tr>
+    @for (p of s.publications; track p.publicationId) {
+    <tr>
+        <td>{{ p.title }}</td>
+        <td class="status">{{ p.status === 'Withdrawn' ? 'RETIRADA' : 'PUBLICADA' }}</td>
+        <td>{{ p.readers }}</td>
+        <td>{{ p.averagePercentRead | number: '1.0-1' }} %</td>
+        <td>{{ p.completionRate | number: '1.0-1' }} %</td>
+    </tr>
+    }
+</table>
+}
+}

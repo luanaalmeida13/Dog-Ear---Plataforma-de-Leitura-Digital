@@ -1,0 +1,21 @@
+table {
+    border: 2px solid navy;
+    padding: 10px;
+    margin: 10px 0;
+    max-width: 800px;
+}
+
+.title {
+    font-size: large;
+    text-transform: uppercase;
+    color: chocolate;
+}
+
+.label {
+    font-weight: bold;
+    vertical-align: top;
+}
+
+.value {
+    color: navy;
+}

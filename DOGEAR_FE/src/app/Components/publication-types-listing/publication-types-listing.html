@@ -1,0 +1,38 @@
+<app-admin-menu></app-admin-menu>
+
+<h2>Tipos de publicação</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+<button class="btn" (click)="newType()">Novo tipo</button>
+
+@if (theSelectedType() !== undefined) {
+<app-publication-type-form [publicationType]="theSelectedType() ?? null" (saved)="saveType($event)"
+    (cancelled)="theSelectedType.set(undefined)"></app-publication-type-form>
+}
+
+@if (allTypes(); as types) {
+<table>
+    <tr>
+        <th>Designação</th>
+        <th>Estado</th>
+        <th></th>
+    </tr>
+    @for (t of types; track t.publicationTypeId) {
+    <tr>
+        <td>{{ t.designation }}</td>
+        <td class="status">{{ t.isActive ? 'Ativo' : 'Inativo' }}</td>
+        <td>
+            <button class="btn" (click)="setSelectedType(t)">Alterar</button>
+            <button class="btn" (click)="toggleStatus(t)">{{ t.isActive ? 'Inativar' : 'Ativar' }}</button>
+        </td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="3">Não há tipos de publicação.</td>
+    </tr>
+    }
+</table>
+}

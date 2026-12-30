@@ -1,0 +1,32 @@
+table {
+    border-collapse: collapse;
+    margin: 10px 0;
+    width: 100%;
+    max-width: 900px;
+    table-layout: fixed;
+}
+
+caption {
+    text-align: left;
+    font-weight: bold;
+    color: chocolate;
+}
+
+th, td {
+    border: 1px solid navy;
+    padding: 5px 10px;
+    text-align: left;
+    vertical-align: top;
+    width: 45%;
+}
+
+/* a 1.ª coluna só tem o nome do campo */
+tr > :first-child {
+    width: 10%;
+}
+
+/* realça o que muda na versão proposta */
+.changed {
+    background-color: #fff3cd;
+    font-weight: bold;
+}

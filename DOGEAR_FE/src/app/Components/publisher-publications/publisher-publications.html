@@ -1,0 +1,68 @@
+<app-publisher-menu [publisherId]="publisherId()"></app-publisher-menu>
+
+<h2>As minhas publicações</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+<label for="status">Estado:</label>
+<select id="status" #statusSelect (change)="setStatus(statusSelect.value)">
+    <option value="">Todas</option>
+    @for (s of statuses; track s) {
+    <option [value]="s">{{ statusLabel(s) }}</option>
+    }
+</select>
+
+@if (allPublications(); as publications) {
+<table>
+    <tr>
+        <th>Título</th>
+        <th>Estado</th>
+        <th>Data de submissão</th>
+        <th>Motivo da rejeição</th>
+        <th></th>
+    </tr>
+    @for (p of publications; track p.publicationId) {
+    <tr>
+        <td>{{ p.title }}</td>
+        <td class="status">{{ statusLabel(p.status) }}</td>
+        <td>{{ p.submissionDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+        <td class="reason">{{ p.rejectionReason ?? '' }}</td>
+        <td>
+            @if (p.status === 'Rejected') {
+            <a class="btn" [routerLink]="['/editora', publisherId(), 'publicacoes', p.publicationId, 'corrigir']">Corrigir e voltar a submeter</a>
+            }
+            @if (p.status === 'Published') {
+            <button class="btn" (click)="openChangeRequest(p)">Pedir alteração</button>
+            <button class="btn" (click)="retirePublication(p)">Retirar</button>
+            }
+        </td>
+    </tr>
+
+    <!-- pedido de alteração, por baixo da publicação escolhida -->
+    @if (changing()?.publicationId === p.publicationId) {
+    <tr>
+        <td colspan="5">
+            <table class="change">
+                <tr>
+                    <td class="label"><label for="proposedTitle">Novo título:</label></td>
+                    <td><input id="proposedTitle" #proposedTitle [value]="changing()!.title" size="60"></td>
+                </tr>
+                <tr>
+                    <td class="label"><label for="proposedSynopsis">Nova sinopse:</label></td>
+                    <td><textarea id="proposedSynopsis" #proposedSynopsis [value]="changing()!.synopsis" rows="5" cols="60"></textarea></td>
+                </tr>
+            </table>
+            <button class="btn" (click)="requestChange(proposedTitle.value, proposedSynopsis.value)">Enviar pedido</button>
+            <button class="btn" (click)="closeChangeRequest()">Cancelar</button>
+        </td>
+    </tr>
+    }
+    } @empty {
+    <tr>
+        <td colspan="5">Não há publicações{{ status() ? ' neste estado' : '' }}.</td>
+    </tr>
+    }
+</table>
+}

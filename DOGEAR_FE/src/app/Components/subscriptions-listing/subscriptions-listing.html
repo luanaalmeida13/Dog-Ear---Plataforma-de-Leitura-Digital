@@ -1,0 +1,67 @@
+<app-reader-menu [readerId]="readerId()"></app-reader-menu>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+<h2>Planos disponíveis</h2>
+@if (allPlans(); as plans) {
+<table>
+    <tr>
+        <th>Plano</th>
+        <th>Preço</th>
+        <th>Duração</th>
+        <th>Nº máximo de publicações</th>
+        <th>Tipos de publicação</th>
+        <th></th>
+    </tr>
+    @for (p of plans; track p.subscriptionPlanId) {
+    <tr>
+        <td>{{ p.designation }}</td>
+        <td>{{ p.price }} €</td>
+        <td>{{ p.duration === 'Monthly' ? 'Mensal' : 'Anual' }}</td>
+        <td>{{ p.isUnlimited ? 'Ilimitado' : p.maxPublications }}</td>
+        <td>{{ p.publicationTypes.join(', ') }}</td>
+        <td><button class="btn" (click)="requestSubscription(p)">Pedir subscrição</button></td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="6">Não há planos ativos.</td>
+    </tr>
+    }
+</table>
+}
+
+<h2>As minhas subscrições</h2>
+@if (allSubscriptions(); as subscriptions) {
+<table>
+    <tr>
+        <th>Plano</th>
+        <th>Estado</th>
+        <th>Pedido em</th>
+        <th>Início</th>
+        <th>Fim</th>
+        <th>Cancelada em</th>
+        <th></th>
+    </tr>
+    @for (s of subscriptions; track s.id) {
+    <tr>
+        <td>{{ s.planDesignation ?? s.planId }}</td>
+        <td class="status">{{ s.status }}</td>
+        <td>{{ s.requestDate | date: 'dd/MM/yyyy' }}</td>
+        <td>{{ s.startDate | date: 'dd/MM/yyyy' }}</td>
+        <td>{{ s.endDate | date: 'dd/MM/yyyy' }}</td>
+        <td>{{ s.cancellationDate | date: 'dd/MM/yyyy' }}</td>
+        <td>
+            @if (s.status === 'PENDENTE' || s.status === 'ATIVA') {
+            <button class="btn" (click)="cancelSubscription(s)">Cancelar</button>
+            }
+        </td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="7">Ainda não tem subscrições.</td>
+    </tr>
+    }
+</table>
+}

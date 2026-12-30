@@ -1,0 +1,73 @@
+<app-curator-menu [curatorId]="curatorId()"></app-curator-menu>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (pendingTasks(); as tasks) {
+<h2>Publicações submetidas</h2>
+<table>
+    <tr>
+        <th>Título</th>
+        <th>Editora</th>
+        <th>ISBN</th>
+        <th>Submetida em</th>
+        <th></th>
+    </tr>
+    @for (p of tasks.newSubmissions; track p.publicationId) {
+    <tr [class.selected]="theSelectedPublication()?.publicationId === p.publicationId">
+        <td>{{ p.title }}</td>
+        <td>{{ p.publisherName }}</td>
+        <td>{{ p.isbn ?? '-' }}</td>
+        <td>{{ p.submissionDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+        <td><button class="btn" (click)="setSelectedPublication(p)">Analisar</button></td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="5">Não há publicações pendentes.</td>
+    </tr>
+    }
+</table>
+
+@if (theSelectedPublication(); as publication) {
+<div class="decision">
+    <app-publication-review [publication]="publication"></app-publication-review>
+    <button class="btn" (click)="approvePublication(publication)">Aprovar</button>
+    <label for="publicationReason">Motivo da rejeição:</label>
+    <input id="publicationReason" #publicationReason maxlength="500">
+    <button class="btn" (click)="rejectPublication(publication, publicationReason.value)">Rejeitar</button>
+</div>
+}
+
+<h2>Pedidos de alteração</h2>
+<table>
+    <tr>
+        <th>Publicação</th>
+        <th>Título proposto</th>
+        <th>Pedido em</th>
+        <th></th>
+    </tr>
+    @for (r of tasks.changeRequests; track r.requestId) {
+    <tr [class.selected]="theSelectedRequest()?.requestId === r.requestId">
+        <td>{{ r.originalTitle }}</td>
+        <td>{{ r.proposedTitle }}</td>
+        <td>{{ r.requestDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+        <td><button class="btn" (click)="setSelectedRequest(r)">Comparar</button></td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="4">Não há pedidos de alteração pendentes.</td>
+    </tr>
+    }
+</table>
+
+@if (theSelectedRequest(); as request) {
+<div class="decision">
+    <app-change-request-comparison [request]="request" [currentPublication]="theCurrentVersion()"></app-change-request-comparison>
+    <button class="btn" (click)="approveRequest(request)">Aprovar</button>
+    <label for="requestReason">Motivo da rejeição:</label>
+    <input id="requestReason" #requestReason maxlength="500">
+    <button class="btn" (click)="rejectRequest(request, requestReason.value)">Rejeitar</button>
+</div>
+}
+}

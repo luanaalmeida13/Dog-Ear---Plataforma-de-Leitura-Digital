@@ -1,0 +1,229 @@
+<app-publisher-menu [publisherId]="publisherId()"></app-publisher-menu>
+
+<h2>{{ isResubmission() ? 'Corrigir e voltar a submeter publicação' : 'Submeter publicação' }}</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (theNewPublication(); as p) {
+<!-- 3. resultado da submissão -->
+<table>
+    <tr>
+        <td class="label">Publicação:</td>
+        <td class="value">{{ p.title }} (nº {{ p.publicationId }})</td>
+    </tr>
+    <tr>
+        <td class="label">Estado:</td>
+        <td class="value">{{ p.status === 'Submitted' ? 'SUBMETIDA' : p.status }}</td>
+    </tr>
+    <tr>
+        <td class="label">Data de submissão:</td>
+        <td class="value">{{ p.submissionDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+    </tr>
+</table>
+@if (isResubmission()) {
+<a class="btn" [routerLink]="['/editora', publisherId(), 'publicacoes']">Voltar às minhas publicações</a>
+} @else {
+<button class="btn" (click)="newSubmission()">Submeter outra publicação</button>
+}
+} @else if (canEdit()) {
+
+@if (theRejected()?.rejectionReason; as reason) {
+<!-- US050: motivo da rejeição, para a editora saber o que corrigir -->
+<p class="rejection"><span class="label">Motivo da rejeição:</span> {{ reason }}</p>
+}
+
+<!-- 1. formulário (fica só escondido durante a pré-visualização, para não perder o que foi escrito) -->
+<div [hidden]="!!theDraft()">
+    @if (!isResubmission()) {
+    <h3>Pré-preencher a partir do ISBN</h3>
+    <label for="isbnSearch">ISBN:</label>
+    <input id="isbnSearch" #isbnSearch placeholder="ex.: 978-0-14-032872-1">
+    <button class="btn" (click)="prefillFromIsbn(isbnSearch.value)">Pré-preencher</button>
+    }
+
+    <h3>Dados da publicação</h3>
+    <table>
+        <tr>
+            <td class="label"><label for="title">Título:</label></td>
+            <td><input id="title" #title [value]="prefill()?.title ?? theRejected()?.title ?? ''"></td>
+        </tr>
+        <tr>
+            <td class="label"><label for="type">Tipo de publicação:</label></td>
+            <td>
+                <select id="type" #typeSelect (change)="selectType(typeSelect.value)">
+                    <option value="">-- escolha o tipo --</option>
+                    @for (t of allTypes(); track t.publicationTypeId) {
+                    <option [value]="t.publicationTypeId" [selected]="t.publicationTypeId === selectedType()?.publicationTypeId">{{ t.designation }}</option>
+                    }
+                </select>
+                @if (selectedType(); as st) {
+                <span class="hint">Formatos aceites: {{ st.acceptedFormats.join(', ') }}</span>
+                @if (isTypeInactive()) {
+                <!-- US050: o tipo da publicação rejeitada ficou inativo -->
+                <span class="rejection">O tipo "{{ st.designation }}" está inativo. Escolha outro tipo.</span>
+                }
+                }
+            </td>
+        </tr>
+        <tr>
+            <td class="label">Géneros:</td>
+            <td>
+                @for (g of allGenres(); track g.genreId) {
+                <label class="genre">
+                    <input type="checkbox" #genreCheck [checked]="selectedGenreIds().includes(g.genreId)"
+                        (change)="toggleGenre(g.genreId, genreCheck.checked)">
+                    {{ g.designation }}
+                </label>
+                } @empty {
+                Não há géneros ativos.
+                }
+                <!-- US050: géneros da publicação rejeitada que ficaram inativos (escolhidos, mas sem caixa) -->
+                @for (g of inactiveGenres(); track g.genreId) {
+                <p class="rejection">
+                    O género "{{ g.designation }}" está inativo.
+                    <button class="btn" (click)="toggleGenre(g.genreId, false)">Remover</button>
+                </p>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td class="label"><label for="language">Idioma:</label></td>
+            <td><input id="language" #language maxlength="2" placeholder="ex.: pt" [value]="theRejected()?.language ?? ''"></td>
+        </tr>
+        <tr>
+            <td class="label"><label for="editionDate">Data de edição:</label></td>
+            <td>
+                <input id="editionDate" type="date" #editionDate [value]="theRejected()?.editionDate ?? ''">
+                @if (prefill()?.publishYear; as year) {
+                <span class="hint">Ano de publicação segundo o ISBN: {{ year }}</span>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td class="label"><label for="synopsis">Sinopse:</label></td>
+            <td><textarea id="synopsis" #synopsis rows="4" cols="50" [value]="theRejected()?.synopsis ?? ''"></textarea></td>
+        </tr>
+        <tr>
+            <td class="label"><label for="cover">Capa (URL):</label></td>
+            <td><input id="cover" #cover size="50" [value]="prefill()?.cover ?? theRejected()?.cover ?? ''"></td>
+        </tr>
+        <tr>
+            <td class="label"><label for="file">Ficheiro:</label></td>
+            <td><input id="file" #file placeholder="ex.: livro.epub" [value]="theRejected()?.file ?? ''"></td>
+        </tr>
+        <tr>
+            <td class="label">
+                <label for="extension">Extensão ({{ selectedType()?.extensionUnit === 'Minute' ? 'minutos' : 'páginas' }}):</label>
+            </td>
+            <td><input id="extension" type="number" min="1" #extension [value]="theRejected()?.extension ?? ''"></td>
+        </tr>
+        <tr [hidden]="isPeriodic()">
+            <td class="label"><label for="isbn">ISBN:</label></td>
+            <td><input id="isbn" #isbn [value]="prefill()?.isbn ?? theRejected()?.isbn ?? ''"></td>
+        </tr>
+        <tr [hidden]="!isPeriodic()">
+            <td class="label"><label for="issn">ISSN:</label></td>
+            <td><input id="issn" #issn placeholder="ex.: 0317-8471" [value]="theRejected()?.issn ?? ''"></td>
+        </tr>
+        <tr [hidden]="!isPeriodic()">
+            <td class="label"><label for="issueNumber">Número de edição:</label></td>
+            <td><input id="issueNumber" type="number" min="1" #issueNumber [value]="theRejected()?.issueNumber ?? ''"></td>
+        </tr>
+    </table>
+
+    <h3>Autores</h3>
+    <ul>
+        @for (a of selectedAuthors(); track a.authorId) {
+        <li>{{ a.name }} <button class="btn" (click)="removeAuthor(a)">Remover</button></li>
+        } @empty {
+        <li>Ainda não foi escolhido nenhum autor.</li>
+        }
+    </ul>
+
+    @if (missingAuthors().length > 0) {
+    <p>Autores indicados pelo ISBN que ainda não existem no catálogo:</p>
+    <ul>
+        @for (name of missingAuthors(); track name) {
+        <li>{{ name }} <button class="btn" (click)="createAuthor(name)">Criar autor</button></li>
+        }
+    </ul>
+    }
+
+    <label for="authorName">Nome do autor:</label>
+    <input id="authorName" #authorName>
+    <button class="btn" (click)="searchAuthors(authorName.value)">Pesquisar</button>
+    <button class="btn" (click)="createAuthor(authorName.value)">Criar autor</button>
+
+    @if (authorResults(); as results) {
+    <ul>
+        @for (a of results; track a.authorId) {
+        <li>{{ a.name }} <button class="btn" (click)="addAuthor(a)">Adicionar</button></li>
+        } @empty {
+        <li>Não foi encontrado nenhum autor com esse nome.</li>
+        }
+    </ul>
+    }
+
+    <p>
+        <button class="btn" (click)="preview({
+            title: title.value, language: language.value, editionDate: editionDate.value, synopsis: synopsis.value,
+            cover: cover.value, file: file.value, extension: extension.value,
+            isbn: isbn.value, issn: issn.value, issueNumber: issueNumber.value
+        })">Pré-visualizar</button>
+    </p>
+</div>
+
+<!-- 2. pré-visualização: só o "Confirmar submissão" envia a publicação -->
+@if (theDraft(); as d) {
+<h3>Pré-visualização</h3>
+<table>
+    <tr>
+        <td class="label">Título:</td>
+        <td class="value">{{ d.title }}</td>
+        <td rowspan="9"><img [src]="d.cover" [alt]="'Capa de ' + d.title"></td>
+    </tr>
+    <tr>
+        <td class="label">Autores:</td>
+        <td class="value">
+            @for (a of selectedAuthors(); track a.authorId) { {{ a.name }}@if (!$last) {, } }
+        </td>
+    </tr>
+    <tr>
+        <td class="label">Tipo:</td>
+        <td class="value">{{ selectedType()?.designation }}</td>
+    </tr>
+    <tr>
+        <td class="label">Géneros:</td>
+        <td class="value">{{ selectedGenreNames().join(', ') }}</td>
+    </tr>
+    <tr>
+        <td class="label">Idioma:</td>
+        <td class="value">{{ d.language }}</td>
+    </tr>
+    <tr>
+        <td class="label">Data de edição:</td>
+        <td class="value">{{ d.editionDate | date: 'dd/MM/yyyy' }}</td>
+    </tr>
+    <tr>
+        <td class="label">Extensão:</td>
+        <td class="value">{{ d.extension }} {{ selectedType()?.extensionUnit === 'Minute' ? 'minutos' : 'páginas' }}</td>
+    </tr>
+    <tr>
+        <td class="label">Ficheiro:</td>
+        <td class="value">{{ d.file }}</td>
+    </tr>
+    <tr>
+        <td class="label">{{ d.issn ? 'ISSN:' : 'ISBN:' }}</td>
+        <td class="value">{{ d.issn ?? d.isbn ?? '-' }} @if (d.issueNumber) { (nº {{ d.issueNumber }}) }</td>
+    </tr>
+</table>
+
+<h3>Sinopse</h3>
+<p>{{ d.synopsis }}</p>
+
+<button class="btn" (click)="backToEdit()">Voltar a editar</button>
+<button class="btn" (click)="confirmSubmission()">{{ isResubmission() ? 'Confirmar e voltar a submeter' : 'Confirmar submissão' }}</button>
+}
+}

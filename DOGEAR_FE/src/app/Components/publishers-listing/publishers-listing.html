@@ -1,0 +1,36 @@
+<app-admin-menu></app-admin-menu>
+
+<h2>Editoras</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+<button class="btn" (click)="showForm.set(true)">Nova editora</button>
+
+@if (showForm()) {
+<app-publisher-form (saved)="createPublisher($event)" (cancelled)="showForm.set(false)"></app-publisher-form>
+}
+
+@if (allPublishers(); as publishers) {
+<table>
+    <tr>
+        <th>Nome</th>
+        <th></th>
+    </tr>
+    @for (p of publishers; track p.publisherId) {
+    <tr>
+        <td>{{ p.name }}</td>
+        <td><button class="btn" (click)="setSelectedPublisher(p)">Consultar</button></td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="2">Não há editoras registadas.</td>
+    </tr>
+    }
+</table>
+
+@if (theSelectedPublisher(); as publisher) {
+<app-publisher-detail [publisher]="publisher"></app-publisher-detail>
+}
+}

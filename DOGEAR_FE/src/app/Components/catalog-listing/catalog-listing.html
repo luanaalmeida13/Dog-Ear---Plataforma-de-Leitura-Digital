@@ -1,0 +1,55 @@
+<app-public-menu></app-public-menu>
+
+<h2>Catálogo</h2>
+
+<div class="filters">
+    <label for="title">Título:</label>
+    <input id="title" #title [value]="filters().title">
+
+    <label for="author">Autor:</label>
+    <input id="author" #author [value]="filters().author">
+
+    <label for="genre">Género:</label>
+    <input id="genre" #genre [value]="filters().genre">
+
+    <label for="type">Tipo:</label>
+    <input id="type" #type [value]="filters().publicationType">
+
+    <label for="language">Idioma:</label>
+    <input id="language" #language [value]="filters().language" placeholder="pt, en, ...">
+
+    <button class="btn" (click)="newSearch(title.value, author.value, genre.value, type.value, language.value)">Pesquisar</button>
+</div>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (thePage(); as page) {
+<table>
+    <tr>
+        <th>Capa</th>
+        <th>Título</th>
+        <th>Autores</th>
+        <th>Tipo</th>
+        <th>Classificação</th>
+    </tr>
+    @for (p of page.items; track p.publicationId) {
+    <tr>
+        <td><img [src]="p.cover" [alt]="'Capa de ' + p.title"></td>
+        <td><a [routerLink]="['/catalogo', p.publicationId]">{{ p.title }}</a></td>
+        <td>{{ p.authors.join(', ') }}</td>
+        <td>{{ p.publicationType }}</td>
+        <td>{{ p.averageRating ?? '-' }}</td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="5">Nenhuma publicação encontrada.</td>
+    </tr>
+    }
+</table>
+
+<button class="btn" [disabled]="page.page <= 1" (click)="search(filters(), page.page - 1)">Anterior</button>
+Página {{ page.page }} de {{ page.totalPages }}
+<button class="btn" [disabled]="page.page >= page.totalPages" (click)="search(filters(), page.page + 1)">Seguinte</button>
+}

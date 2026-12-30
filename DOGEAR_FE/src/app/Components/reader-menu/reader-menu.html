@@ -1,0 +1,10 @@
+<nav aria-label="Menu do leitor">
+    <a [routerLink]="['/leitor', readerId(), 'catalogo']" routerLinkActive="active">Catálogo</a>
+    <a [routerLink]="['/leitor', readerId(), 'biblioteca']" routerLinkActive="active">Biblioteca</a>
+    <a [routerLink]="['/leitor', readerId(), 'estantes']" routerLinkActive="active">Estantes</a>
+    <a [routerLink]="['/leitor', readerId(), 'subscricoes']" routerLinkActive="active">Subscrições</a>
+    <a [routerLink]="['/leitor', readerId(), 'dados']" routerLinkActive="active">Os meus dados</a>
+    @if (authService.session()) {
+    <button class="btn" (click)="logout()">Terminar sessão</button>
+    }
+</nav>

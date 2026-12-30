@@ -1,0 +1,60 @@
+<app-reader-menu [readerId]="readerId()"></app-reader-menu>
+
+<h2>A minha biblioteca</h2>
+
+<label for="status">Estado de leitura:</label>
+<select id="status" #statusSelect (change)="setReadingStatus(statusSelect.value)">
+    <option value="">Todos</option>
+    @for (r of readingStatuses; track r) {
+    <option [value]="r">{{ r }}</option>
+    }
+</select>
+
+<label for="shelf">Estante:</label>
+<select id="shelf" #shelfSelect (change)="setShelf(shelfSelect.value)">
+    <option value="">Todas</option>
+    @for (s of allShelves(); track s.id) {
+    <option [value]="s.id">{{ s.name }}</option>
+    }
+</select>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (allItems(); as items) {
+<table>
+    <tr>
+        <th>Capa</th>
+        <th>Título</th>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>Progresso</th>
+        <th></th>
+    </tr>
+    @for (i of items; track i.id) {
+    <tr>
+        <td>
+            @if (i.cover) {
+            <img [src]="i.cover" [alt]="'Capa de ' + i.title">
+            }
+        </td>
+        <td>{{ i.title }}</td>
+        <td>{{ i.publicationType }}</td>
+        <td>{{ i.readingStatus }}</td>
+        <td>
+            <progress [value]="i.progress" max="100" [attr.aria-label]="'Progresso de ' + i.title"></progress>
+            {{ i.progress }}%
+        </td>
+        <td>
+            <a class="btn" [routerLink]="['/leitor', readerId(), 'biblioteca', i.publicationId, 'ler']">Ler</a>
+            <button class="btn" (click)="removePublication(i)">Remover</button>
+        </td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="6">Não há publicações na biblioteca.</td>
+    </tr>
+    }
+</table>
+}

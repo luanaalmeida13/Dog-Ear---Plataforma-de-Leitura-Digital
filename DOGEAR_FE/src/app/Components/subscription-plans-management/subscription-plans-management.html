@@ -1,0 +1,44 @@
+<app-admin-menu></app-admin-menu>
+
+<h2>Planos de subscrição</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+<button class="btn" (click)="newPlan()">Novo plano</button>
+
+@if (theSelectedPlan() !== undefined) {
+<app-subscription-plan-form [plan]="theSelectedPlan() ?? null" [activeTypes]="activeTypes()"
+    (saved)="savePlan($event)" (cancelled)="theSelectedPlan.set(undefined)"></app-subscription-plan-form>
+}
+
+@if (allPlans(); as plans) {
+<table>
+    <tr>
+        <th>Código</th>
+        <th>Designação</th>
+        <th>Preço</th>
+        <th>Duração</th>
+        <th>Estado</th>
+        <th></th>
+    </tr>
+    @for (p of plans; track p.subscriptionPlanId) {
+    <tr>
+        <td>{{ p.code }}</td>
+        <td>{{ p.designation }}</td>
+        <td>{{ p.price }} €</td>
+        <td>{{ p.duration === 'Monthly' ? 'Mensal' : 'Anual' }}</td>
+        <td class="status">{{ p.isActive ? 'Ativo' : 'Inativo' }}</td>
+        <td>
+            <button class="btn" (click)="setSelectedPlan(p)">Alterar</button>
+            <button class="btn" (click)="toggleStatus(p)">{{ p.isActive ? 'Inativar' : 'Ativar' }}</button>
+        </td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="6">Não há planos de subscrição.</td>
+    </tr>
+    }
+</table>
+}

@@ -1,0 +1,57 @@
+<app-public-menu></app-public-menu>
+
+<h2>Planos de subscrição</h2>
+@if (allPlans(); as plans) {
+<table>
+    <tr>
+        <th>Plano</th>
+        <th>Preço</th>
+        <th>Duração</th>
+        <th>Nº máximo de publicações</th>
+        <th>Tipos de publicação</th>
+    </tr>
+    @for (p of plans; track p.subscriptionPlanId) {
+    <tr>
+        <td>{{ p.designation }}</td>
+        <td>{{ p.price }} €</td>
+        <td>{{ p.duration === 'Monthly' ? 'Mensal' : 'Anual' }}</td>
+        <td>{{ p.isUnlimited ? 'Ilimitado' : p.maxPublications }}</td>
+        <td>{{ p.publicationTypes.join(', ') }}</td>
+    </tr>
+    } @empty {
+    <tr>
+        <td colspan="5">Não há planos ativos.</td>
+    </tr>
+    }
+</table>
+}
+
+<h2>Registar-me como leitor</h2>
+
+@if (message()) {
+<p class="message" role="status">{{ message() }}</p>
+}
+
+@if (theNewReader(); as r) {
+<a routerLink="/login">Iniciar sessão para entrar na minha área de leitor</a>
+} @else {
+<table>
+    <tr>
+        <td class="label"><label for="name">Nome:</label></td>
+        <td><input id="name" #name></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="email">Email:</label></td>
+        <td><input id="email" type="email" #email></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="birthDate">Data de nascimento:</label></td>
+        <td><input id="birthDate" type="date" #birthDate></td>
+    </tr>
+    <tr>
+        <td class="label"><label for="password">Palavra-passe:</label></td>
+        <td><input id="password" type="password" #password placeholder="mínimo 8 caracteres"></td>
+    </tr>
+</table>
+<button class="btn" (click)="register(name.value, email.value, birthDate.value, password.value)">Registar</button>
+}
